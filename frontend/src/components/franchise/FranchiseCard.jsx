@@ -39,8 +39,8 @@ function FranchiseCard({ franchise }) {
           </Box>
           <Box
             sx={{
-              minWidth: 40,
-              height: 40,
+              minWidth: { xs: 36, sm: 40 },
+              height: { xs: 36, sm: 40 },
               px: 1,
               borderRadius: "8px",
               bgcolor: franchise.color || "primary.main",
@@ -49,7 +49,10 @@ function FranchiseCard({ franchise }) {
               justifyContent: "center",
               color: "#fff",
               fontWeight: 800,
-              fontSize: franchise.shortName.length > 3 ? "0.95rem" : "1.1rem",
+              fontSize: {
+                xs: franchise.shortName.length > 3 ? "0.8rem" : "0.95rem",
+                sm: franchise.shortName.length > 3 ? "0.95rem" : "1.1rem"
+              },
             }}
           >
             {franchise.shortName}

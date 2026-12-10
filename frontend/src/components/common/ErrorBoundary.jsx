@@ -47,7 +47,7 @@ class ErrorBoundary extends React.Component {
           <Typography
             variant="body1"
             color="text.secondary"
-            sx={{ mb: 4, maxWidth: 500 }}
+            sx={{ mb: 4, maxWidth: { xs: "100%", sm: 500 } }}
           >
             We encountered an unexpected error. This might be due to a network
             connection issue or a temporary glitch.

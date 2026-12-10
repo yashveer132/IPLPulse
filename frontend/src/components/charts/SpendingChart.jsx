@@ -8,22 +8,54 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useTheme } from "@mui/material/styles";
-import { Box, Typography } from "@mui/material";
+import { Box, Typography, useMediaQuery } from "@mui/material";
+import { useMemo } from "react";
 import { ChartSkeleton } from "../common/LoadingSkeleton.jsx";
 
 function SpendingChart({ data, isLoading }) {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+
+  const chartData = useMemo(() => {
+    if (!data || data.length === 0) return [];
+    const sortedData = [...data].sort((a, b) => a.season - b.season);
+    return sortedData
+      .filter((d) => d.season >= 2013 && d.season <= 2022)
+      .map((d) => ({
+        season: d.season,
+        spent: Math.round(d.totalSpent / 100),
+      }));
+  }, [data]);
+
+  const chartConfig = useMemo(() => ({
+    margin: {
+      top: 20,
+      right: isMobile ? 5 : 20,
+      left: isMobile ? -10 : 0,
+      bottom: 5
+    },
+    xAxis: {
+      fontSize: isMobile ? 10 : 12,
+      angle: isMobile ? -45 : 0,
+      textAnchor: isMobile ? "end" : "middle",
+      height: isMobile ? 50 : 30
+    },
+    yAxis: {
+      fontSize: isMobile ? 10 : 12,
+      width: isMobile ? 40 : 60
+    }
+  }), [isMobile]);
 
   if (isLoading)
     return (
       <ChartSkeleton message="Generating franchise spending distribution charts..." />
     );
 
-  if (!data || data.length === 0) {
+  if (!chartData || chartData.length === 0) {
     return (
       <Box
         sx={{
-          height: 300,
+          height: { xs: 250, sm: 300, md: 350 },
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -36,21 +68,12 @@ function SpendingChart({ data, isLoading }) {
     );
   }
 
-  const sortedData = [...data].sort((a, b) => a.season - b.season);
-
-  const chartData = sortedData
-    .filter((d) => d.season >= 2013 && d.season <= 2022)
-    .map((d) => ({
-      season: d.season,
-      spent: Math.round(d.totalSpent / 100),
-    }));
-
   return (
-    <Box sx={{ height: 300, width: "100%" }}>
-      <ResponsiveContainer width="100%" height="100%">
+    <Box sx={{ height: { xs: 250, sm: 300, md: 350 }, width: "100%", overflowX: "auto" }}>
+      <ResponsiveContainer width="100%" height="100%" minWidth={isMobile ? 300 : undefined} debounce={300}>
         <BarChart
           data={chartData}
-          margin={{ top: 20, right: 30, left: 0, bottom: 5 }}
+          margin={chartConfig.margin}
         >
           <CartesianGrid
             strokeDasharray="3 3"
@@ -60,12 +83,16 @@ function SpendingChart({ data, isLoading }) {
           <XAxis
             dataKey="season"
             stroke={theme.palette.text.secondary}
-            tick={{ fill: theme.palette.text.secondary }}
+            tick={{ fill: theme.palette.text.secondary, fontSize: chartConfig.xAxis.fontSize }}
+            angle={chartConfig.xAxis.angle}
+            textAnchor={chartConfig.xAxis.textAnchor}
+            height={chartConfig.xAxis.height}
           />
           <YAxis
             stroke={theme.palette.text.secondary}
-            tick={{ fill: theme.palette.text.secondary }}
+            tick={{ fill: theme.palette.text.secondary, fontSize: chartConfig.yAxis.fontSize }}
             tickFormatter={(value) => `₹${value}Cr`}
+            width={chartConfig.yAxis.width}
           />
           <Tooltip
             cursor={{ fill: theme.palette.action.hover }}

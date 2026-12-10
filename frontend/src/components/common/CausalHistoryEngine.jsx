@@ -15,7 +15,7 @@ const CausalHistoryEngine = ({ graphData }) => {
         sx={{
           p: 2.5,
           width: "100%",
-          maxWidth: 380,
+          maxWidth: { xs: 280, sm: 320, md: 380 },
           textAlign: "center",
           borderRadius: 3,
           border: isRoot
@@ -29,10 +29,10 @@ const CausalHistoryEngine = ({ graphData }) => {
           "&:hover": isRoot
             ? {}
             : {
-                bgcolor: "action.hover",
-                borderColor: "primary.main",
-                boxShadow: "0 6px 20px rgba(139, 92, 246, 0.15)",
-              },
+              bgcolor: "action.hover",
+              borderColor: "primary.main",
+              boxShadow: "0 6px 20px rgba(139, 92, 246, 0.15)",
+            },
         }}
       >
         <Typography
@@ -102,7 +102,7 @@ const CausalHistoryEngine = ({ graphData }) => {
                   flexDirection: "column",
                   alignItems: "center",
                   flex: "1 1 0px",
-                  minWidth: { xs: 140, sm: 200 },
+                  minWidth: { xs: 120, sm: 140, md: 200 },
                 }}
               >
                 {hasParents && renderUpstreamChain(edge.parents)}

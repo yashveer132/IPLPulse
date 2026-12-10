@@ -1,5 +1,5 @@
 import { useParams, useNavigate } from "react-router-dom";
-import { Box, Typography, Grid, Paper, Chip, IconButton } from "@mui/material";
+import { Box, Typography, Grid, Paper, Chip, IconButton, useMediaQuery } from "@mui/material";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import { usePlayerValueBreakdown } from "../hooks/useAnalytics.js";
 import {
@@ -19,6 +19,7 @@ function PlayerValueDetail() {
   const { id } = useParams();
   const navigate = useNavigate();
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
   const { data, isLoading } = usePlayerValueBreakdown(id);
 
@@ -105,11 +106,16 @@ function PlayerValueDetail() {
             <Typography variant="h6" fontWeight={700} sx={{ mb: 3 }}>
               Value Trend
             </Typography>
-            <Box sx={{ height: 300 }}>
-              <ResponsiveContainer width="100%" height="100%">
+            <Box sx={{ height: { xs: 250, sm: 300, md: 350 }, width: "100%", overflowX: "auto" }}>
+              <ResponsiveContainer width="100%" height="100%" minWidth={isMobile ? 300 : undefined}>
                 <LineChart
                   data={chartData}
-                  margin={{ top: 5, right: 20, left: 0, bottom: 5 }}
+                  margin={{
+                    top: 5,
+                    right: isMobile ? 5 : 20,
+                    left: isMobile ? -10 : 0,
+                    bottom: isMobile ? 5 : 5
+                  }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -119,10 +125,16 @@ function PlayerValueDetail() {
                   <XAxis
                     dataKey="season"
                     stroke={theme.palette.text.secondary}
+                    tick={{ fontSize: isMobile ? 10 : 12 }}
+                    angle={isMobile ? -45 : 0}
+                    textAnchor={isMobile ? "end" : "middle"}
+                    height={isMobile ? 50 : 30}
                   />
                   <YAxis
                     stroke={theme.palette.text.secondary}
                     domain={[0, 100]}
+                    tick={{ fontSize: isMobile ? 10 : 12 }}
+                    width={isMobile ? 30 : 60}
                   />
                   <Tooltip
                     contentStyle={{
@@ -148,7 +160,7 @@ function PlayerValueDetail() {
       <Typography variant="h6" fontWeight={700} sx={{ mb: 2 }}>
         Season Breakdown
       </Typography>
-      <DataTable columns={columns} data={seasons} onRowClick={(row) => {}} />
+      <DataTable columns={columns} data={seasons} onRowClick={(row) => { }} />
     </Box>
   );
 }

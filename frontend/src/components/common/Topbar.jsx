@@ -21,7 +21,7 @@ function Topbar({ handleDrawerToggle }) {
           display: "flex",
           justifyContent: "space-between",
           alignItems: "center",
-          height: "64px",
+          height: { xs: "56px", sm: "64px" },
         }}
       >
         <Box
@@ -48,7 +48,7 @@ function Topbar({ handleDrawerToggle }) {
             display: "flex",
             alignItems: "center",
             flex: 1,
-            maxWidth: { xs: "100%", sm: 400 },
+            maxWidth: { xs: "100%", sm: 400, md: 500, lg: 600 },
             mx: { xs: 1, sm: 2 },
             justifyContent: "center",
           }}

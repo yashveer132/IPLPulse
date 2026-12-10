@@ -77,7 +77,7 @@ function PlayerProfile() {
     <Box>
       <Paper
         sx={{
-          p: { xs: 2, md: 3 },
+          p: { xs: 2, sm: 2.5, md: 3 },
           mb: 4,
           borderRadius: 4,
           border: "1px solid",
@@ -129,7 +129,7 @@ function PlayerProfile() {
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr 1fr" },
+            gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "1fr 1fr 1fr" },
             gap: 3,
             width: "100%",
           }}
@@ -409,10 +409,10 @@ function PlayerProfile() {
               <Typography variant="h5" fontWeight={800} color="error.main">
                 {crazyStats.deathOversBallsFaced > 0
                   ? (
-                      (crazyStats.deathOversRunsScored /
-                        crazyStats.deathOversBallsFaced) *
-                      100
-                    ).toFixed(1)
+                    (crazyStats.deathOversRunsScored /
+                      crazyStats.deathOversBallsFaced) *
+                    100
+                  ).toFixed(1)
                   : "-"}
               </Typography>
             </Paper>
@@ -436,10 +436,10 @@ function PlayerProfile() {
               <Typography variant="h5" fontWeight={800} color="primary.main">
                 {crazyStats.deathOversBallsBowled > 0
                   ? (
-                      (crazyStats.deathOversRunsConceded /
-                        crazyStats.deathOversBallsBowled) *
-                      6
-                    ).toFixed(1)
+                    (crazyStats.deathOversRunsConceded /
+                      crazyStats.deathOversBallsBowled) *
+                    6
+                  ).toFixed(1)
                   : "-"}
               </Typography>
             </Paper>

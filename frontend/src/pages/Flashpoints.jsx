@@ -185,7 +185,7 @@ const Flashpoints = () => {
       sx={{
         pt: 0,
         pb: 4,
-        px: { xs: 0, sm: 1, md: 2 },
+        px: { xs: 1, sm: 1, md: 2 },
         width: "100%",
         maxWidth: "100%",
       }}
@@ -230,11 +230,16 @@ const Flashpoints = () => {
                 },
               }}
             >
-              <Box sx={{ minWidth: { xs: 750, md: "100%" }, height: 420 }}>
+              <Box sx={{ minWidth: { xs: 350, sm: 600, md: 750, lg: "100%" }, height: 420 }}>
                 <ResponsiveContainer width="100%" height="100%">
                   <AreaChart
                     data={areaData}
-                    margin={{ top: 10, right: 30, left: 0, bottom: 0 }}
+                    margin={{
+                      top: 10,
+                      right: isMobile ? 5 : 30,
+                      left: isMobile ? -15 : 0,
+                      bottom: 0
+                    }}
                   >
                     <XAxis
                       dataKey="year"
@@ -244,7 +249,10 @@ const Flashpoints = () => {
                       height={isMobile ? 50 : 30}
                       tick={{ fontSize: isMobile ? 10 : 12 }}
                     />
-                    <YAxis />
+                    <YAxis
+                      tick={{ fontSize: isMobile ? 10 : 12 }}
+                      width={isMobile ? 30 : 60}
+                    />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: "#1e1e1e",

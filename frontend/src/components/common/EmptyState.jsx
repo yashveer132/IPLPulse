@@ -23,12 +23,12 @@ function EmptyState({
       }}
     >
       <Box sx={{ p: 2, borderRadius: "50%", bgcolor: "action.hover", mb: 2 }}>
-        <Icon sx={{ fontSize: 48, color: "text.secondary" }} />
+        <Icon sx={{ fontSize: { xs: 40, sm: 48 }, color: "text.secondary" }} />
       </Box>
       <Typography variant="h6" fontWeight={600} gutterBottom>
         {title}
       </Typography>
-      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 400 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ maxWidth: { xs: "100%", sm: 400 } }}>
         {description}
       </Typography>
     </Box>

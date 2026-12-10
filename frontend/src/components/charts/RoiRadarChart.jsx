@@ -8,17 +8,18 @@ import {
   Legend,
   Tooltip,
 } from "recharts";
-import { useTheme } from "@mui/material/styles";
+import { useTheme, useMediaQuery } from "@mui/material";
 import { Box, Typography } from "@mui/material";
 
 function RoiRadarChart({ franchises }) {
   const theme = useTheme();
+  const isXs = useMediaQuery(theme.breakpoints.down("sm"));
 
   if (!franchises || franchises.length < 2) {
     return (
       <Box
         sx={{
-          height: 400,
+          height: { xs: 300, sm: 350, md: 400 },
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -66,15 +67,20 @@ function RoiRadarChart({ franchises }) {
   });
 
   return (
-    <Box sx={{ height: 400, width: "100%" }}>
+    <Box sx={{ height: { xs: 300, sm: 350, md: 400 }, width: "100%" }}>
       <ResponsiveContainer width="100%" height="100%">
-        <RadarChart cx="50%" cy="50%" outerRadius="70%" data={data}>
+        <RadarChart
+          cx="50%"
+          cy="50%"
+          outerRadius={isXs ? "60%" : "70%"}
+          data={data}
+        >
           <PolarGrid stroke={theme.palette.divider} />
           <PolarAngleAxis
             dataKey="subject"
             tick={{
               fill: theme.palette.text.primary,
-              fontSize: window.innerWidth < 600 ? 10 : 12,
+              fontSize: isXs ? 10 : 12,
               fontWeight: 600,
             }}
           />

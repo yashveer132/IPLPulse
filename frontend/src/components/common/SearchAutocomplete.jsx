@@ -82,7 +82,7 @@ function SearchAutocomplete({
   return (
     <Autocomplete
       id="global-search"
-      sx={{ width: "100%", maxWidth: 400, ...sx }}
+      sx={{ width: "100%", maxWidth: { xs: "100%", sm: 400, md: 500 }, ...sx }}
       open={open}
       onOpen={() => setOpen(true)}
       onClose={() => setOpen(false)}

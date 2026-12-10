@@ -10,7 +10,9 @@ import {
   CircularProgress,
   Chip,
   LinearProgress,
+  useMediaQuery,
 } from "@mui/material";
+import { useTheme } from "@mui/material/styles";
 import LoadingCard from "../components/common/LoadingCard.jsx";
 import { motion } from "framer-motion";
 import { useParams, useNavigate } from "react-router-dom";
@@ -63,6 +65,8 @@ const GlassCard = ({ children, sx = {}, ...props }) => (
 export default function PlayerIntelligence() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const [players, setPlayers] = useState([]);
 
   const [playerInfo, setPlayerInfo] = useState(null);
@@ -252,7 +256,7 @@ export default function PlayerIntelligence() {
 
   const derivedRole =
     trajectory.seasons.reduce((sum, s) => sum + s.runs, 0) >
-    trajectory.seasons.reduce((sum, s) => sum + s.wickets, 0) * 20
+      trajectory.seasons.reduce((sum, s) => sum + s.wickets, 0) * 20
       ? "Batter"
       : "Bowler";
 
@@ -311,23 +315,23 @@ export default function PlayerIntelligence() {
       label1: isBlockBatter ? "Runs" : "Wickets",
       metric2: isBlockBatter
         ? (
-            primeSeasons.reduce((sum, s) => sum + s.average, 0) /
-            primeSeasons.length
-          ).toFixed(1)
+          primeSeasons.reduce((sum, s) => sum + s.average, 0) /
+          primeSeasons.length
+        ).toFixed(1)
         : (
-            primeSeasons.reduce((sum, s) => sum + s.economy, 0) /
-            primeSeasons.length
-          ).toFixed(1),
+          primeSeasons.reduce((sum, s) => sum + s.economy, 0) /
+          primeSeasons.length
+        ).toFixed(1),
       label2: isBlockBatter ? "Average" : "Economy",
       metric3: isBlockBatter
         ? (
-            primeSeasons.reduce((sum, s) => sum + s.strikeRate, 0) /
-            primeSeasons.length
-          ).toFixed(1)
+          primeSeasons.reduce((sum, s) => sum + s.strikeRate, 0) /
+          primeSeasons.length
+        ).toFixed(1)
         : (
-            primeSeasons.reduce((sum, s) => sum + s.bowlingAvg, 0) /
-            primeSeasons.length
-          ).toFixed(1),
+          primeSeasons.reduce((sum, s) => sum + s.bowlingAvg, 0) /
+          primeSeasons.length
+        ).toFixed(1),
       label3: isBlockBatter ? "Strike Rate" : "Bowling Avg",
     };
   }
@@ -525,7 +529,7 @@ export default function PlayerIntelligence() {
                 <Box
                   sx={{
                     display: "grid",
-                    gridTemplateColumns: "1fr 1fr 1fr",
+                    gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)" },
                     gap: 2,
                     width: "100%",
                     mt: "auto",
@@ -603,7 +607,7 @@ export default function PlayerIntelligence() {
                 <Box
                   sx={{
                     display: "grid",
-                    gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                    gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" },
                     gap: 4,
                     width: "100%",
                   }}
@@ -852,22 +856,31 @@ export default function PlayerIntelligence() {
             >
               📈 Career Trajectory
             </Typography>
-            <Box sx={{ width: "100%", height: 320, mt: 2 }}>
-              <ResponsiveContainer width="99%" height="100%">
+            <Box sx={{ width: "100%", height: { xs: 280, sm: 320, md: 350 }, mt: 2, overflowX: "auto" }}>
+              <ResponsiveContainer width="99%" height="100%" minWidth={isMobile ? 300 : undefined}>
                 <LineChart
                   data={trajectory.seasons}
-                  margin={{ top: 10, right: 10, left: -20, bottom: 0 }}
+                  margin={{
+                    top: 10,
+                    right: isMobile ? 5 : 10,
+                    left: isMobile ? -15 : -20,
+                    bottom: isMobile ? 5 : 0
+                  }}
                 >
                   <XAxis
                     dataKey="season"
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fill: "#94a3b8" }}
+                    tick={{ fontSize: isMobile ? 10 : 12, fill: "#94a3b8" }}
+                    angle={isMobile ? -45 : 0}
+                    textAnchor={isMobile ? "end" : "middle"}
+                    height={isMobile ? 50 : 30}
                   />
                   <YAxis
                     axisLine={false}
                     tickLine={false}
-                    tick={{ fontSize: 12, fill: "#94a3b8" }}
+                    tick={{ fontSize: isMobile ? 10 : 12, fill: "#94a3b8" }}
+                    width={isMobile ? 30 : 60}
                   />
                   <RechartsTooltip
                     cursor={{
@@ -1235,8 +1248,8 @@ export default function PlayerIntelligence() {
                         </Typography>
                         <Typography variant="h5" fontWeight={900} color="white">
                           {rivalries.nemesis.dismissals === 0 ||
-                          String(rivalries.nemesis.average).includes("∞") ||
-                          String(rivalries.nemesis.average).includes("Infinity")
+                            String(rivalries.nemesis.average).includes("∞") ||
+                            String(rivalries.nemesis.average).includes("Infinity")
                             ? "—"
                             : rivalries.nemesis.average}
                         </Typography>
@@ -1266,12 +1279,12 @@ export default function PlayerIntelligence() {
                       }}
                     >
                       {rivalries.nemesis.dismissals === 0 ||
-                      String(rivalries.nemesis.ballsPerDismissal).includes(
-                        "∞",
-                      ) ||
-                      String(rivalries.nemesis.ballsPerDismissal).includes(
-                        "Infinity",
-                      ) ? (
+                        String(rivalries.nemesis.ballsPerDismissal).includes(
+                          "∞",
+                        ) ||
+                        String(rivalries.nemesis.ballsPerDismissal).includes(
+                          "Infinity",
+                        ) ? (
                         <span style={{ color: "#ef4444", fontWeight: 800 }}>
                           Never Dismissed
                         </span>
@@ -1359,10 +1372,10 @@ export default function PlayerIntelligence() {
                         </Typography>
                         <Typography variant="h5" fontWeight={900} color="white">
                           {rivalries.favorite.average === "∞" ||
-                          String(rivalries.favorite.average).includes("∞") ||
-                          String(rivalries.favorite.average).includes(
-                            "Infinity",
-                          )
+                            String(rivalries.favorite.average).includes("∞") ||
+                            String(rivalries.favorite.average).includes(
+                              "Infinity",
+                            )
                             ? "—"
                             : rivalries.favorite.average}
                         </Typography>
@@ -1394,9 +1407,9 @@ export default function PlayerIntelligence() {
                       {String(rivalries.favorite.ballsPerDismissal).includes(
                         "∞",
                       ) ||
-                      String(rivalries.favorite.ballsPerDismissal).includes(
-                        "Infinity",
-                      ) ? (
+                        String(rivalries.favorite.ballsPerDismissal).includes(
+                          "Infinity",
+                        ) ? (
                         <span style={{ color: "#10b981", fontWeight: 800 }}>
                           Never Dismissed
                         </span>

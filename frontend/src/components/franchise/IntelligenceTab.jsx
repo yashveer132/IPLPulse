@@ -121,8 +121,8 @@ const RoleRow = ({ title, players, color }) => {
           >
             <Avatar
               sx={{
-                width: 24,
-                height: 24,
+                width: { xs: 20, sm: 24 },
+                height: { xs: 20, sm: 24 },
                 bgcolor: color,
                 fontSize: "0.8rem",
               }}
@@ -171,7 +171,7 @@ export default function IntelligenceTab({ id, franchise }) {
               bgcolor: "rgba(255,255,255,0.02)",
             }}
           >
-            <Typography variant="h5" fontWeight={900} align="center" mb={6}>
+            <Typography variant="h5" fontWeight={900} align="center" mb={6} sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
               What Makes Them Unique?
             </Typography>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -308,7 +308,7 @@ export default function IntelligenceTab({ id, franchise }) {
         </Grid>
       </Grid>
 
-      <Typography variant="h4" fontWeight={900} mt={2} align="center">
+      <Typography variant="h4" fontWeight={900} mt={2} align="center" sx={{ fontSize: { xs: "1.5rem", sm: "1.75rem", md: "2.125rem" } }}>
         Franchise Mount Rushmore
       </Typography>
       <Grid container spacing={2} justifyContent="center">
@@ -325,12 +325,12 @@ export default function IntelligenceTab({ id, franchise }) {
             >
               <Avatar
                 sx={{
-                  width: 80,
-                  height: 80,
+                  width: { xs: 64, sm: 80 },
+                  height: { xs: 64, sm: 80 },
                   mx: "auto",
                   mb: 2,
                   bgcolor: franchise.color,
-                  fontSize: "2rem",
+                  fontSize: { xs: "1.5rem", sm: "2rem" },
                   border: "3px solid #fff",
                 }}
               >
@@ -382,7 +382,7 @@ export default function IntelligenceTab({ id, franchise }) {
                 mb: 3,
               }}
             >
-              <Typography variant="h6" fontWeight={800} color="white">
+              <Typography variant="h6" fontWeight={800} color="white" sx={{ fontSize: { xs: "1rem", sm: "1.25rem" } }}>
                 All-Time Greatest XI
               </Typography>
             </Box>
@@ -453,8 +453,8 @@ export default function IntelligenceTab({ id, franchise }) {
                 >
                   <Box
                     sx={{
-                      width: 40,
-                      height: 40,
+                      width: { xs: 32, sm: 40 },
+                      height: { xs: 32, sm: 40 },
                       borderRadius: "50%",
                       display: "flex",
                       alignItems: "center",
@@ -469,7 +469,7 @@ export default function IntelligenceTab({ id, franchise }) {
                               : "rgba(255,255,255,0.1)",
                       color: i < 3 ? "#000" : "#fff",
                       fontWeight: 900,
-                      fontSize: "1.2rem",
+                      fontSize: { xs: "1rem", sm: "1.2rem" },
                     }}
                   >
                     {i + 1}
@@ -519,6 +519,7 @@ export default function IntelligenceTab({ id, franchise }) {
           display="flex"
           alignItems="center"
           gap={1}
+          sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}
         >
           <MonetizationOnIcon sx={{ color: "#10b981" }} /> Auction Intelligence
         </Typography>
@@ -704,7 +705,7 @@ export default function IntelligenceTab({ id, franchise }) {
         </Grid>
       </Grid>
 
-      <Typography variant="h5" fontWeight={900} mt={2} align="center">
+      <Typography variant="h5" fontWeight={900} mt={2} align="center" sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
         Contextual Analytics
       </Typography>
       <Grid container spacing={4} justifyContent="center">

@@ -70,9 +70,9 @@ const IncidentModal = ({ open, handleClose, incident }) => {
                 size="small"
               />
             </Box>
-            <Typography variant="h4" sx={{ fontWeight: 900 }}>
+            <Typography variant="h4" sx={{ fontWeight: 900, fontSize: { xs: "1.5rem", sm: "2rem", md: "2.125rem" } }}>
               {incident.title}{" "}
-              <Typography component="span" variant="h4" color="text.secondary">
+              <Typography component="span" variant="h4" color="text.secondary" sx={{ fontSize: { xs: "1.5rem", sm: "2rem", md: "2.125rem" } }}>
                 ({incident.year})
               </Typography>
             </Typography>
@@ -86,7 +86,7 @@ const IncidentModal = ({ open, handleClose, incident }) => {
 
         <Typography
           variant="body1"
-          sx={{ fontSize: "1.1rem", lineHeight: 1.8, mb: 4 }}
+          sx={{ fontSize: { xs: "0.95rem", sm: "1.1rem" }, lineHeight: 1.8, mb: 4 }}
         >
           {incident.fullStory}
         </Typography>

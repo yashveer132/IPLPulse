@@ -179,7 +179,7 @@ const LoadingCard = ({
         boxShadow: transparent
           ? "none"
           : "0 20px 50px -12px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05)",
-        maxWidth: 420,
+        maxWidth: { xs: "95%", sm: 420 },
         width: "90%",
         textAlign: "center",
         position: "relative",
@@ -187,16 +187,16 @@ const LoadingCard = ({
         "&::before": transparent
           ? null
           : {
-              content: '""',
-              position: "absolute",
-              top: 0,
-              left: 0,
-              right: 0,
-              height: "2px",
-              background: "linear-gradient(90deg, #6366f1, #fbbf24, #6366f1)",
-              backgroundSize: "200% auto",
-              animation: "shimmer 3s linear infinite",
-            },
+            content: '""',
+            position: "absolute",
+            top: 0,
+            left: 0,
+            right: 0,
+            height: "2px",
+            background: "linear-gradient(90deg, #6366f1, #fbbf24, #6366f1)",
+            backgroundSize: "200% auto",
+            animation: "shimmer 3s linear infinite",
+          },
         "@keyframes shimmer": {
           "0%": { backgroundPosition: "0% 50%" },
           "50%": { backgroundPosition: "100% 50%" },
@@ -228,7 +228,7 @@ const LoadingCard = ({
           color="text.secondary"
           sx={{
             fontWeight: 500,
-            maxWidth: 280,
+            maxWidth: { xs: "100%", sm: 280 },
             lineHeight: 1.6,
           }}
         >

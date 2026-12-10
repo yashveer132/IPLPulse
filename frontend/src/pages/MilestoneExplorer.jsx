@@ -70,6 +70,7 @@ function MilestoneExplorer() {
   const theme = useTheme();
   const isMd = useMediaQuery(theme.breakpoints.up("md"));
   const isSm = useMediaQuery(theme.breakpoints.up("sm"));
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
   const cardsPerPage = isMd ? 3 : isSm ? 2 : 1;
 
   useEffect(() => {
@@ -259,7 +260,12 @@ function MilestoneExplorer() {
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart
                   data={curveData}
-                  margin={{ top: 50, right: 0, left: -20, bottom: 0 }}
+                  margin={{
+                    top: 50,
+                    right: isMobile ? 5 : 0,
+                    left: isMobile ? -15 : -20,
+                    bottom: 0
+                  }}
                 >
                   <CartesianGrid
                     strokeDasharray="3 3"
@@ -270,10 +276,13 @@ function MilestoneExplorer() {
                     dataKey="runs"
                     tick={{
                       fill: "rgba(255,255,255,0.8)",
-                      fontSize: 11,
+                      fontSize: isMobile ? 9 : 11,
                       fontWeight: 700,
                     }}
-                    interval={0}
+                    interval={isMobile ? "preserveStartEnd" : 0}
+                    angle={isMobile ? -45 : 0}
+                    textAnchor={isMobile ? "end" : "middle"}
+                    height={isMobile ? 50 : 30}
                   />
                   <YAxis hide domain={[0, "dataMax + 10"]} />
                   <Tooltip
@@ -403,7 +412,7 @@ function MilestoneExplorer() {
                     sx={{
                       display: "inline-flex",
                       position: "absolute",
-                      left: { xs: -12, sm: 10 },
+                      left: { xs: 8, sm: 10 },
                       zIndex: 10,
                       bgcolor: "rgba(255, 255, 255, 0.05)",
                       border: "1px solid rgba(255, 255, 255, 0.1)",
@@ -717,7 +726,7 @@ function MilestoneExplorer() {
                     sx={{
                       display: "inline-flex",
                       position: "absolute",
-                      left: { xs: -12, sm: 10 },
+                      left: { xs: 8, sm: 10 },
                       zIndex: 10,
                       bgcolor: "rgba(255, 255, 255, 0.05)",
                       border: "1px solid rgba(255, 255, 255, 0.1)",
@@ -1337,10 +1346,10 @@ function MilestoneExplorer() {
                         {selectedCard.victimBalls || 0} balls! (SR:{" "}
                         {selectedCard.victimBalls > 0
                           ? (
-                              (selectedCard.victimRuns /
-                                selectedCard.victimBalls) *
-                              100
-                            ).toFixed(0)
+                            (selectedCard.victimRuns /
+                              selectedCard.victimBalls) *
+                            100
+                          ).toFixed(0)
                           : "N/A"}
                         )
                       </Typography>

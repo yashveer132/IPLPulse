@@ -563,17 +563,19 @@ function FranchiseDashboard() {
                 <Typography variant="h6" fontWeight={800} align="center" mb={3}>
                   Squad Composition
                 </Typography>
-                <Box sx={{ height: 250 }}>
+                <Box sx={{ height: { xs: 220, sm: 250, md: 280 } }}>
                   <ResponsiveContainer width="100%" height="100%">
                     <PieChart>
                       <Pie
                         data={roleData}
                         cx="50%"
                         cy="50%"
-                        innerRadius={60}
-                        outerRadius={80}
+                        innerRadius={isMobile ? 40 : 60}
+                        outerRadius={isMobile ? 60 : 80}
                         paddingAngle={5}
                         dataKey="value"
+                        label={!isMobile}
+                        labelLine={!isMobile}
                       >
                         {roleData.map((entry, index) => (
                           <Cell

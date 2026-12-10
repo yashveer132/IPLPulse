@@ -395,20 +395,20 @@ function VenueMastery() {
 
             const batScore = hasBatting
               ? Math.min(
-                  100,
-                  (venueStat.runsScored / 200) * 40 +
-                    (sr / 150) * 30 +
-                    (trueAverage > 0 ? (trueAverage / 45) * 30 : 25),
-                )
+                100,
+                (venueStat.runsScored / 200) * 40 +
+                (sr / 150) * 30 +
+                (trueAverage > 0 ? (trueAverage / 45) * 30 : 25),
+              )
               : 0;
 
             const bowlScore = hasBowling
               ? Math.min(
-                  100,
-                  (venueStat.wickets / 10) * 45 +
-                    (economy > 0 ? (8 / economy) * 35 : 20) +
-                    (bowlingAvg < 999 ? (25 / bowlingAvg) * 20 : 15),
-                )
+                100,
+                (venueStat.wickets / 10) * 45 +
+                (economy > 0 ? (8 / economy) * 35 : 20) +
+                (bowlingAvg < 999 ? (25 / bowlingAvg) * 20 : 15),
+              )
               : 0;
 
             const score = Math.max(batScore, bowlScore);
@@ -755,7 +755,7 @@ function VenueMastery() {
                   sx={{
                     display: "inline-flex",
                     position: "absolute",
-                    left: { xs: -12, sm: 10 },
+                    left: { xs: 8, sm: 10 },
                     zIndex: 10,
                     bgcolor: "rgba(255, 255, 255, 0.05)",
                     border: "1px solid rgba(255, 255, 255, 0.1)",
@@ -840,29 +840,29 @@ function VenueMastery() {
                         const boundaryReliance =
                           venueStat.runsScored > 0
                             ? Math.round(
-                                (boundaryRuns / venueStat.runsScored) * 100,
-                              )
+                              (boundaryRuns / venueStat.runsScored) * 100,
+                            )
                             : 0;
                         const sr =
                           venueStat.ballsFaced > 0
                             ? (
-                                (venueStat.runsScored / venueStat.ballsFaced) *
-                                100
-                              ).toFixed(1)
+                              (venueStat.runsScored / venueStat.ballsFaced) *
+                              100
+                            ).toFixed(1)
                             : 0;
                         const economy =
                           venueStat.ballsBowled > 0
                             ? (
-                                (venueStat.runsConceded /
-                                  venueStat.ballsBowled) *
-                                6
-                              ).toFixed(2)
+                              (venueStat.runsConceded /
+                                venueStat.ballsBowled) *
+                              6
+                            ).toFixed(2)
                             : 0;
                         const bowlingAvg =
                           venueStat.wickets > 0
                             ? (
-                                venueStat.runsConceded / venueStat.wickets
-                              ).toFixed(1)
+                              venueStat.runsConceded / venueStat.wickets
+                            ).toFixed(1)
                             : "-";
                         const bestBowlingStr =
                           venueStat.bestBowlingWickets > 0

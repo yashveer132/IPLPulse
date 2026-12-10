@@ -242,14 +242,14 @@ const AutoScrollCarousel = ({ children, speed = 0.5 }) => {
   const [showLeftArrow, setShowLeftArrow] = React.useState(false);
   const [showRightArrow, setShowRightArrow] = React.useState(true);
 
-    React.useEffect(() => {
-      const handleResize = () => {
-        setIsMobile(window.innerWidth < 768 || "ontouchstart" in window);
-      };
-      handleResize();
-      window.addEventListener("resize", handleResize);
-      return () => window.removeEventListener("resize", handleResize);
-    }, []);
+  React.useEffect(() => {
+    const handleResize = () => {
+      setIsMobile(window.innerWidth < 768 || "ontouchstart" in window);
+    };
+    handleResize();
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
 
   React.useEffect(() => {
     if (isMobile) return;
@@ -451,11 +451,11 @@ function Dashboard() {
   const currentInsights =
     shuffledInsights.length > 0
       ? [
-          shuffledInsights[insightIndex % shuffledInsights.length],
-          shuffledInsights[(insightIndex + 1) % shuffledInsights.length],
-          shuffledInsights[(insightIndex + 2) % shuffledInsights.length],
-          shuffledInsights[(insightIndex + 3) % shuffledInsights.length],
-        ]
+        shuffledInsights[insightIndex % shuffledInsights.length],
+        shuffledInsights[(insightIndex + 1) % shuffledInsights.length],
+        shuffledInsights[(insightIndex + 2) % shuffledInsights.length],
+        shuffledInsights[(insightIndex + 3) % shuffledInsights.length],
+      ]
       : [];
 
   return (
@@ -469,8 +469,8 @@ function Dashboard() {
     >
       <Box
         sx={{
-          pt: { xs: 3, md: 5 },
-          pb: { xs: 3, md: 5 },
+          pt: { xs: 3, sm: 4, md: 5 },
+          pb: { xs: 3, sm: 4, md: 5 },
           px: 2,
           textAlign: "center",
           position: "relative",
@@ -536,7 +536,9 @@ function Dashboard() {
                 <Card
                   key={idx}
                   sx={{
-                    width: { xs: 260, sm: 300 },
+                    width: { xs: "100%", sm: 300 },
+                    minWidth: { xs: 260, sm: 280 },
+                    maxWidth: { xs: 280, sm: 300 },
                     flexShrink: 0,
                     bgcolor: "rgba(0, 229, 255, 0.02)",
                     borderColor: "rgba(0, 229, 255, 0.1)",
@@ -599,7 +601,9 @@ function Dashboard() {
                 <Card
                   key={idx}
                   sx={{
-                    width: { xs: 240, sm: 280 },
+                    width: { xs: "100%", sm: 280 },
+                    minWidth: { xs: 240, sm: 260 },
+                    maxWidth: { xs: 260, sm: 280 },
                     flexShrink: 0,
                     height: "100%",
                     position: "relative",

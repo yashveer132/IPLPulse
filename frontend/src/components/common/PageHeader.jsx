@@ -27,7 +27,7 @@ const PageHeader = ({ title, subtitle }) => {
         <Typography
           variant="subtitle1"
           color="text.secondary"
-          sx={{ maxWidth: 900, mx: "auto", mb: 1 }}
+          sx={{ maxWidth: { xs: "100%", sm: 700, md: 900 }, mx: "auto", mb: 1 }}
         >
           {subtitle}
         </Typography>

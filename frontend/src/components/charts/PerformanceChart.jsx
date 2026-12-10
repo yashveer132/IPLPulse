@@ -9,22 +9,48 @@ import {
   ResponsiveContainer,
 } from "recharts";
 import { useTheme } from "@mui/material/styles";
-import { Box, Typography } from "@mui/material";
+import { Box, Typography, useMediaQuery } from "@mui/material";
+import { useMemo } from "react";
 import { ChartSkeleton } from "../common/LoadingSkeleton.jsx";
 
 function PerformanceChart({ data, isLoading, isBowler = false }) {
   const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
+
+  const sortedData = useMemo(() => {
+    if (!data || data.length === 0) return [];
+    return [...data].sort((a, b) => a.season - b.season);
+  }, [data]);
+
+  const chartConfig = useMemo(() => ({
+    margin: {
+      top: 10,
+      right: isMobile ? 5 : 10,
+      left: isMobile ? -15 : -20,
+      bottom: 5
+    },
+    xAxis: {
+      fontSize: isMobile ? 10 : 12,
+      angle: isMobile ? -45 : 0,
+      textAnchor: isMobile ? "end" : "middle",
+      height: isMobile ? 50 : 30
+    },
+    yAxis: {
+      fontSize: isMobile ? 10 : 12,
+      width: isMobile ? 30 : 60
+    }
+  }), [isMobile]);
 
   if (isLoading)
     return (
       <ChartSkeleton message="Plotting player performance trendlines..." />
     );
 
-  if (!data || data.length === 0) {
+  if (!sortedData || sortedData.length === 0) {
     return (
       <Box
         sx={{
-          height: 300,
+          height: { xs: 250, sm: 300, md: 350 },
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
@@ -37,14 +63,12 @@ function PerformanceChart({ data, isLoading, isBowler = false }) {
     );
   }
 
-  const sortedData = [...data].sort((a, b) => a.season - b.season);
-
   return (
-    <Box sx={{ height: 300, width: "100%" }}>
-      <ResponsiveContainer width="100%" height="100%">
+    <Box sx={{ height: { xs: 250, sm: 300, md: 350 }, width: "100%", overflowX: "auto" }}>
+      <ResponsiveContainer width="100%" height="100%" minWidth={isMobile ? 300 : undefined} debounce={300}>
         <LineChart
           data={sortedData}
-          margin={{ top: 10, right: 10, left: -25, bottom: 5 }}
+          margin={chartConfig.margin}
         >
           <CartesianGrid
             strokeDasharray="3 3"
@@ -54,19 +78,24 @@ function PerformanceChart({ data, isLoading, isBowler = false }) {
           <XAxis
             dataKey="season"
             stroke={theme.palette.text.secondary}
-            tick={{ fill: theme.palette.text.secondary }}
+            tick={{ fill: theme.palette.text.secondary, fontSize: chartConfig.xAxis.fontSize }}
+            angle={chartConfig.xAxis.angle}
+            textAnchor={chartConfig.xAxis.textAnchor}
+            height={chartConfig.xAxis.height}
           />
           <YAxis
             yAxisId="left"
             stroke={theme.palette.text.secondary}
-            tick={{ fill: theme.palette.text.secondary }}
+            tick={{ fill: theme.palette.text.secondary, fontSize: chartConfig.yAxis.fontSize }}
+            width={chartConfig.yAxis.width}
           />
           {!isBowler && (
             <YAxis
               yAxisId="right"
               orientation="right"
               stroke={theme.palette.text.secondary}
-              tick={{ fill: theme.palette.text.secondary }}
+              tick={{ fill: theme.palette.text.secondary, fontSize: chartConfig.yAxis.fontSize }}
+              width={chartConfig.yAxis.width}
             />
           )}
           <Tooltip
