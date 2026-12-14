@@ -6,7 +6,7 @@ export const useAuctionEntries = (params, options = {}) => {
     queryKey: ["auctionEntries", params],
     queryFn: () => auctionApi.getAuctionEntries(params),
     placeholderData: keepPreviousData,
-    staleTime: 60000,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -15,6 +15,7 @@ export const useAuctionSeasons = (options = {}) => {
   return useQuery({
     queryKey: ["auctionSeasons"],
     queryFn: () => auctionApi.getAuctionSeasons(),
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };

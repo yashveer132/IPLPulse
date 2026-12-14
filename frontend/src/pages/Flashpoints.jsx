@@ -1,23 +1,28 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useRef, useMemo } from "react";
 import {
   Box,
   Typography,
-  Container,
-  CircularProgress,
   Grid,
   Paper,
   Chip,
   Button,
+  Alert,
+  FormControl,
+  InputLabel,
+  Select,
+  MenuItem,
   useTheme,
   useMediaQuery,
 } from "@mui/material";
 import { motion } from "framer-motion";
+import { useQuery } from "@tanstack/react-query";
 import {
-  AreaChart,
-  Area,
+  BarChart,
+  Bar,
   XAxis,
   YAxis,
   Tooltip,
+  Legend,
   ResponsiveContainer,
 } from "recharts";
 import { Link } from "react-router-dom";
@@ -97,16 +102,15 @@ const getSeverityLabel = (fp) => {
 const Flashpoints = () => {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const [loading, setLoading] = useState(true);
-  const [flashpoints, setFlashpoints] = useState([]);
-  const [analytics, setAnalytics] = useState(null);
-  const [collections, setCollections] = useState([]);
   const [selectedCollection, setSelectedCollection] = useState(null);
   const [selectedTier, setSelectedTier] = useState("All");
+  const [selectedYear, setSelectedYear] = useState("All");
   const archiveRef = useRef(null);
 
-  const handleCollectionClick = (theme) => {
-    setSelectedCollection(selectedCollection === theme ? null : theme);
+  const handleCollectionClick = (collectionTheme) => {
+    setSelectedCollection(
+      selectedCollection === collectionTheme ? null : collectionTheme,
+    );
     setTimeout(() => {
       archiveRef.current?.scrollIntoView({
         behavior: "smooth",
@@ -115,25 +119,38 @@ const Flashpoints = () => {
     }, 100);
   };
 
-  useEffect(() => {
-    const fetchData = async () => {
-      try {
-        const [fpRes, analyticsRes, collRes] = await Promise.all([
-          api.get("/flashpoints"),
-          api.get("/flashpoints/analytics"),
-          api.get("/flashpoints/collections"),
-        ]);
-        setFlashpoints(fpRes || []);
-        setAnalytics(analyticsRes || {});
-        setCollections(collRes || []);
-        setLoading(false);
-      } catch (err) {
-        console.error("Failed to load flashpoints", err);
-        setLoading(false);
-      }
-    };
-    fetchData();
-  }, []);
+  const {
+    data: flashpointBundle,
+    isLoading: loading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["flashpoints", "archive"],
+    queryFn: async () => {
+      const [fpRes, analyticsRes, collRes] = await Promise.all([
+        api.get("/flashpoints"),
+        api.get("/flashpoints/analytics"),
+        api.get("/flashpoints/collections"),
+      ]);
+      return {
+        flashpoints: fpRes || [],
+        analytics: analyticsRes || {},
+        collections: collRes || [],
+      };
+    },
+    staleTime: 30 * 60 * 1000,
+  });
+
+  const flashpoints = flashpointBundle?.flashpoints || [];
+  const analytics = flashpointBundle?.analytics || null;
+  const collections = flashpointBundle?.collections || [];
+
+  const availableYears = useMemo(() => {
+    const years = Array.from(
+      new Set((flashpoints || []).map((fp) => fp.year).filter(Boolean)),
+    );
+    return years.sort((a, b) => b - a);
+  }, [flashpoints]);
 
   if (loading)
     return (
@@ -144,37 +161,106 @@ const Flashpoints = () => {
       />
     );
 
-  const {
-    definingMoment = null,
-    shockTimeline = [],
-    eras = {},
-    mostChaoticEra = null,
-    categoryBreakdown = [],
-  } = analytics || {};
+  if (isError)
+    return (
+      <Box sx={{ p: 3 }}>
+        <PageHeader
+          title="Historical Archive"
+          subtitle="Chronology of key events and milestone moments in IPL history"
+        />
+        <Alert
+          severity="error"
+          sx={{ borderRadius: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          Failed to load IPL Flashpoints archive. Please try again.
+        </Alert>
+      </Box>
+    );
 
-  const areaData = (shockTimeline || []).map((stat) => ({
-    year: stat.year,
-    Governance: stat.categories["Governance"] || 0,
-    Ownership: stat.categories["Ownership"] || 0,
-    PlayerConflicts:
-      (stat.categories["Player Conflicts"] || 0) +
-      (stat.categories["Player Conduct"] || 0),
-    BettingFixing: stat.categories["Betting & Fixing"] || 0,
-    TeamManagement: stat.categories["Team Management"] || 0,
-    FranchiseStructure: stat.categories["Franchise Structure"] || 0,
-    RuleChanges:
-      (stat.categories["Rule Changes"] || 0) +
-      (stat.categories["League Rules"] || 0),
-    Triumphs: stat.categories["Triumphs"] || 0,
-    BusinessBroadcasting:
-      (stat.categories["Business & Broadcasting"] || 0) +
-      (stat.categories["Business"] || 0),
-    Legal: stat.categories["Legal"] || 0,
-    Umpiring: stat.categories["Umpiring"] || 0,
-    SpiritOfCricket: stat.categories["Spirit of Cricket"] || 0,
-    CovidBioBubble: stat.categories["Covid/Bio Bubble"] || 0,
-    Franchise: stat.categories["Franchise"] || 0,
-  }));
+  const { shockTimeline = [] } = analytics || {};
+
+  const chartData = (shockTimeline || []).map((stat) => {
+    const c = stat.categories || {};
+    return {
+      year: stat.year,
+      GovernanceLegal:
+        (c["Governance"] || 0) +
+        (c["Legal"] || 0) +
+        (c["Rule Changes"] || 0) +
+        (c["League Rules"] || 0),
+      FranchiseBusiness:
+        (c["Ownership"] || 0) +
+        (c["Franchise Structure"] || 0) +
+        (c["Franchise"] || 0) +
+        (c["Team Management"] || 0) +
+        (c["Business"] || 0) +
+        (c["Business & Broadcasting"] || 0),
+      Controversies:
+        (c["Betting & Fixing"] || 0) +
+        (c["Player Conflicts"] || 0) +
+        (c["Player Conduct"] || 0) +
+        (c["Umpiring"] || 0) +
+        (c["Spirit of Cricket"] || 0),
+      Milestones: (c["Covid/Bio Bubble"] || 0) + (c["Triumphs"] || 0),
+    };
+  });
+
+  const SimpleChartTooltip = ({ active, payload, label }) => {
+    if (!active || !payload || payload.length === 0) return null;
+    const nonZero = payload.filter((p) => p.value > 0);
+    const total = nonZero.reduce((sum, p) => sum + p.value, 0);
+    return (
+      <Paper
+        elevation={3}
+        sx={{
+          p: 1.5,
+          borderRadius: 2,
+          bgcolor: "background.paper",
+          border: "1px solid",
+          borderColor: "divider",
+          minWidth: 180,
+        }}
+      >
+        <Typography variant="subtitle2" fontWeight={800} sx={{ mb: 0.75 }}>
+          {label} • {total} {total === 1 ? "Event" : "Events"}
+        </Typography>
+        {nonZero.map((entry) => (
+          <Box
+            key={entry.dataKey}
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              justifyContent: "space-between",
+              gap: 2,
+              py: 0.25,
+            }}
+          >
+            <Box sx={{ display: "flex", alignItems: "center", gap: 0.75 }}>
+              <Box
+                sx={{
+                  width: 8,
+                  height: 8,
+                  borderRadius: "50%",
+                  bgcolor: entry.color,
+                }}
+              />
+              <Typography variant="caption" color="text.secondary">
+                {entry.name}
+              </Typography>
+            </Box>
+            <Typography variant="caption" fontWeight={700}>
+              {entry.value}
+            </Typography>
+          </Box>
+        ))}
+      </Paper>
+    );
+  };
 
   return (
     <Box
@@ -230,15 +316,15 @@ const Flashpoints = () => {
                 },
               }}
             >
-              <Box sx={{ minWidth: { xs: 350, sm: 600, md: 750, lg: "100%" }, height: 420 }}>
+              <Box sx={{ minWidth: { xs: 350, sm: 600, md: 750, lg: "100%" }, height: 360 }}>
                 <ResponsiveContainer width="100%" height="100%">
-                  <AreaChart
-                    data={areaData}
+                  <BarChart
+                    data={chartData}
                     margin={{
                       top: 10,
-                      right: isMobile ? 5 : 30,
+                      right: isMobile ? 8 : 24,
                       left: isMobile ? -15 : 0,
-                      bottom: 0
+                      bottom: 5,
                     }}
                   >
                     <XAxis
@@ -246,134 +332,45 @@ const Flashpoints = () => {
                       interval={isMobile ? "preserveStartEnd" : 0}
                       angle={isMobile ? -45 : 0}
                       textAnchor={isMobile ? "end" : "middle"}
-                      height={isMobile ? 50 : 30}
+                      height={isMobile ? 48 : 30}
                       tick={{ fontSize: isMobile ? 10 : 12 }}
                     />
                     <YAxis
+                      allowDecimals={false}
                       tick={{ fontSize: isMobile ? 10 : 12 }}
-                      width={isMobile ? 30 : 60}
+                      width={isMobile ? 30 : 45}
                     />
                     <Tooltip
-                      contentStyle={{
-                        backgroundColor: "#1e1e1e",
-                        border: "none",
-                        borderRadius: 8,
-                        boxShadow: "0 4px 20px rgba(0,0,0,0.5)",
-                      }}
+                      content={<SimpleChartTooltip />}
+                      cursor={{ fill: "rgba(148, 163, 184, 0.1)" }}
                     />
-                    <Area
-                      type="monotone"
-                      dataKey="BettingFixing"
-                      name="Betting & Fixing"
+                    <Legend wrapperStyle={{ paddingTop: 12, fontSize: 12 }} />
+                    <Bar
+                      dataKey="GovernanceLegal"
+                      name="Governance & Rules"
                       stackId="1"
-                      stroke="#ef4444"
-                      fill="#ef4444"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="Governance"
-                      name="Governance"
-                      stackId="1"
-                      stroke="#8b5cf6"
                       fill="#8b5cf6"
                     />
-                    <Area
-                      type="monotone"
-                      dataKey="Ownership"
-                      name="Ownership"
+                    <Bar
+                      dataKey="FranchiseBusiness"
+                      name="Franchise & Business"
                       stackId="1"
-                      stroke="#f59e0b"
-                      fill="#f59e0b"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="PlayerConflicts"
-                      name="Player Conflicts & Conduct"
-                      stackId="1"
-                      stroke="#3b82f6"
                       fill="#3b82f6"
                     />
-                    <Area
-                      type="monotone"
-                      dataKey="TeamManagement"
-                      name="Team Management"
+                    <Bar
+                      dataKey="Controversies"
+                      name="Integrity & On-Field"
                       stackId="1"
-                      stroke="#10b981"
+                      fill="#ef4444"
+                    />
+                    <Bar
+                      dataKey="Milestones"
+                      name="Triumphs & Operations"
+                      stackId="1"
                       fill="#10b981"
+                      radius={[4, 4, 0, 0]}
                     />
-                    <Area
-                      type="monotone"
-                      dataKey="FranchiseStructure"
-                      name="Franchise Structure"
-                      stackId="1"
-                      stroke="#ec4899"
-                      fill="#ec4899"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="RuleChanges"
-                      name="Rule Changes & League Rules"
-                      stackId="1"
-                      stroke="#06b6d4"
-                      fill="#06b6d4"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="Triumphs"
-                      name="Triumphs"
-                      stackId="1"
-                      stroke="#f43f5e"
-                      fill="#f43f5e"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="BusinessBroadcasting"
-                      name="Business & Broadcasting"
-                      stackId="1"
-                      stroke="#84cc16"
-                      fill="#84cc16"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="Legal"
-                      name="Legal"
-                      stackId="1"
-                      stroke="#00acc1"
-                      fill="#00acc1"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="Umpiring"
-                      name="Umpiring"
-                      stackId="1"
-                      stroke="#d81b60"
-                      fill="#d81b60"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="SpiritOfCricket"
-                      name="Spirit of Cricket"
-                      stackId="1"
-                      stroke="#ffb300"
-                      fill="#ffb300"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="CovidBioBubble"
-                      name="Covid / Bio Bubble"
-                      stackId="1"
-                      stroke="#00b0ff"
-                      fill="#00b0ff"
-                    />
-                    <Area
-                      type="monotone"
-                      dataKey="Franchise"
-                      name="Franchise"
-                      stackId="1"
-                      stroke="#3f51b5"
-                      fill="#3f51b5"
-                    />
-                  </AreaChart>
+                  </BarChart>
                 </ResponsiveContainer>
               </Box>
             </Box>
@@ -484,9 +481,10 @@ const Flashpoints = () => {
         <Box
           sx={{
             display: "flex",
-            gap: 1,
+            gap: 1.5,
             flexWrap: "wrap",
             justifyContent: "center",
+            alignItems: "center",
           }}
         >
           {["All", "S", "A", "B", "C"].map((tier) => (
@@ -509,15 +507,33 @@ const Flashpoints = () => {
               {tier === "All" ? "All Tiers" : `Tier ${tier}`}
             </Button>
           ))}
-          {selectedCollection && (
+          <FormControl size="small" sx={{ minWidth: 130 }}>
+            <InputLabel>Year</InputLabel>
+            <Select
+              label="Year"
+              value={selectedYear}
+              onChange={(e) => setSelectedYear(e.target.value)}
+            >
+              <MenuItem value="All">All Years</MenuItem>
+              {availableYears.map((yr) => (
+                <MenuItem key={yr} value={yr}>
+                  {yr}
+                </MenuItem>
+              ))}
+            </Select>
+          </FormControl>
+          {(selectedCollection || selectedTier !== "All" || selectedYear !== "All") && (
             <Button
               variant="outlined"
               color="inherit"
-              onClick={() => setSelectedCollection(null)}
+              onClick={() => {
+                setSelectedCollection(null);
+                setSelectedTier("All");
+                setSelectedYear("All");
+              }}
               size="small"
-              sx={{ ml: 2 }}
             >
-              Clear
+              Clear Filters
             </Button>
           )}
         </Box>
@@ -532,7 +548,10 @@ const Flashpoints = () => {
                   .find((c) => c.theme === selectedCollection)
                   ?.events?.some((e) => e.id === fp.id),
             )
-            .filter((fp) => selectedTier === "All" || fp.tier === selectedTier);
+            .filter((fp) => selectedTier === "All" || fp.tier === selectedTier)
+            .filter(
+              (fp) => selectedYear === "All" || fp.year === Number(selectedYear),
+            );
 
           if (filtered.length === 0) {
             return (

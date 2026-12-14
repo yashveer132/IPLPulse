@@ -8,6 +8,8 @@ import {
   Chip,
   Divider,
   Tooltip,
+  Alert,
+  Button,
 } from "@mui/material";
 import CastleIcon from "@mui/icons-material/Castle";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
@@ -24,6 +26,28 @@ import {
 } from "../../hooks/useFranchise.js";
 import { CardSkeleton } from "../common/LoadingSkeleton.jsx";
 import { getPlayerDisplayName } from "../../utils/playerHelpers.js";
+
+const getReadableColor = (hex, fallback = "#60a5fa") => {
+  if (!hex || typeof hex !== "string" || !hex.startsWith("#")) return fallback;
+  const raw = hex.slice(1);
+  const full =
+    raw.length === 3
+      ? raw
+        .split("")
+        .map((c) => c + c)
+        .join("")
+      : raw;
+  if (full.length !== 6) return hex;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  if (luminance >= 0.42) return hex;
+  const mix = (c) => Math.round(c + (255 - c) * 0.62);
+  return `#${[mix(r), mix(g), mix(b)]
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
+};
 
 const ConfidenceTooltip = ({ confidence, placement = "top" }) => {
   if (!confidence) return null;
@@ -141,8 +165,13 @@ const RoleRow = ({ title, players, color }) => {
 };
 
 export default function IntelligenceTab({ id, franchise }) {
-  const { data: intelligenceRes, isLoading: loadingInt } =
-    useFranchiseIntelligence(id);
+  const accentColor = getReadableColor(franchise?.color, "#60a5fa");
+  const {
+    data: intelligenceRes,
+    isLoading: loadingInt,
+    isError: errInt,
+    refetch: refetchInt,
+  } = useFranchiseIntelligence(id);
   const { data: legendsRes, isLoading: loadingLeg } = useFranchiseLegends(id);
   const { data: rivalriesRes, isLoading: loadingRiv } =
     useFranchiseRivalries(id);
@@ -153,6 +182,21 @@ export default function IntelligenceTab({ id, franchise }) {
   if (loadingInt || loadingLeg || loadingRiv || loadingFort || loadingAuc)
     return (
       <CardSkeleton message="Analyzing franchise squad intelligence & auction behaviors..." />
+    );
+
+  if (errInt)
+    return (
+      <Alert
+        severity="error"
+        sx={{ borderRadius: 2 }}
+        action={
+          <Button color="inherit" size="small" onClick={() => refetchInt()}>
+            Retry
+          </Button>
+        }
+      >
+        Failed to load franchise intelligence. Please try again.
+      </Alert>
     );
 
   const intelligence = intelligenceRes?.data || intelligenceRes;
@@ -214,7 +258,7 @@ export default function IntelligenceTab({ id, franchise }) {
                 alignItems="center"
                 gap={1}
               >
-                <EmojiEventsIcon sx={{ color: franchise.color }} /> Era
+                <EmojiEventsIcon sx={{ color: accentColor }} /> Era
                 Composition
               </Typography>
             </Box>
@@ -224,7 +268,7 @@ export default function IntelligenceTab({ id, franchise }) {
                 flexDirection: "column",
                 gap: 3,
                 pl: 2,
-                borderLeft: `2px solid ${franchise.color}40`,
+                borderLeft: `2px solid ${accentColor}40`,
               }}
             >
               {intelligence?.eraAnalysis?.map((era) => {
@@ -252,14 +296,14 @@ export default function IntelligenceTab({ id, franchise }) {
                         width: 12,
                         height: 12,
                         borderRadius: "50%",
-                        bgcolor: isPeak ? "#f59e0b" : franchise.color,
+                        bgcolor: isPeak ? "#f59e0b" : accentColor,
                         border: "3px solid #0f172a",
                       }}
                     />
                     <Typography
                       variant="caption"
                       fontWeight={800}
-                      color={isPeak ? "#f59e0b" : franchise.color}
+                      color={isPeak ? "#f59e0b" : accentColor}
                     >
                       {era.period} {isPeak && "★ PEAK ERA"}
                     </Typography>
@@ -299,7 +343,11 @@ export default function IntelligenceTab({ id, franchise }) {
                     </Box>
                     <Typography variant="body2" color="text.secondary">
                       <span style={{ fontWeight: 800 }}>Key Players:</span>{" "}
-                      {era.core.replace(/, /g, " • ")}
+                      {(era.core || "")
+                        .split(",")
+                        .map((n) => getPlayerDisplayName({ name: n.trim() }))
+                        .filter(Boolean)
+                        .join(" • ")}
                     </Typography>
                   </Box>
                 );
@@ -753,7 +801,7 @@ export default function IntelligenceTab({ id, franchise }) {
                     <Typography
                       variant="h4"
                       fontWeight={900}
-                      color={franchise.color}
+                      color={accentColor}
                     >
                       {rivalries[0].wins}
                     </Typography>
@@ -846,7 +894,7 @@ export default function IntelligenceTab({ id, franchise }) {
                   align="center"
                   mb={4}
                 >
-                  Rank #{fortress.rank} of 10 Franchises
+                  Rank #{fortress.rank} Home Fortress
                 </Typography>
 
                 <Box

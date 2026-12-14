@@ -3,15 +3,12 @@ import {
   Box,
   Typography,
   Paper,
-  Grid,
   TextField,
   MenuItem,
   Chip,
   InputAdornment,
   Button,
   Autocomplete,
-  Backdrop,
-  CircularProgress,
   Snackbar,
   Alert,
   LinearProgress,
@@ -21,9 +18,6 @@ import {
 import { useNavigate } from "react-router-dom";
 import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 import { motion } from "framer-motion";
-import SwordsIcon from "@mui/icons-material/Hardware";
-import TipsAndUpdatesIcon from "@mui/icons-material/TipsAndUpdates";
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown";
 import TuneIcon from "@mui/icons-material/Tune";
 import SearchIcon from "@mui/icons-material/Search";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
@@ -80,6 +74,8 @@ function AuctionExplorer() {
     maxPrice: "",
     search: "",
     quickFilter: "",
+    sortBy: "soldPrice",
+    sortOrder: "desc",
   });
 
   const [searchInput, setSearchInput] = useState("");
@@ -108,7 +104,10 @@ function AuctionExplorer() {
       try {
         const res = await auctionApi.getSearchSuggestions(searchInput);
         if (active && Array.isArray(res)) {
-          setSearchOptions(res);
+          const normalized = Array.from(
+            new Set(res.map((n) => getPlayerDisplayName({ name: n })).filter(Boolean)),
+          );
+          setSearchOptions(normalized);
         }
       } catch (err) {
         console.error("Failed to load suggestions", err);
@@ -120,7 +119,8 @@ function AuctionExplorer() {
   }, [searchInput]);
 
   const queryClient = useQueryClient();
-  const { data, isLoading, isFetching } = useAuctionEntries(params);
+  const { data, isLoading, isFetching, isError, refetch } =
+    useAuctionEntries(params);
   const { data: seasons } = useAuctionSeasons();
 
   useEffect(() => {
@@ -239,7 +239,7 @@ function AuctionExplorer() {
       }
 
       const exportData = entries.map((row) => ({
-        Player: row.player?.name || "",
+        Player: getPlayerDisplayName(row.player),
         Nationality: row.player?.nationality || "",
         Role: getHistoricalRole(row.role || row.player?.role),
         Season: row.season || "",
@@ -290,6 +290,8 @@ function AuctionExplorer() {
       maxPrice: "",
       search: "",
       quickFilter: "",
+      sortBy: "soldPrice",
+      sortOrder: "desc",
     });
   };
 
@@ -316,6 +318,77 @@ function AuctionExplorer() {
         title="Auction Explorer"
         subtitle={`View historical player auction prices and franchise spending${yearsCount > 0 ? ` (${minYear} - ${maxYear})` : ""}`}
       />
+
+      {isError && (
+        <Alert
+          severity="error"
+          sx={{ mb: 3, borderRadius: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          Failed to load auction records. Please try again.
+        </Alert>
+      )}
+
+      {data?.summary && (
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: {
+              xs: "repeat(2, 1fr)",
+              md: "repeat(4, 1fr)",
+            },
+            gap: 2,
+            mb: 3,
+          }}
+        >
+          {[
+            {
+              label: "Matching Entries",
+              value: (data.pagination?.total ?? 0).toLocaleString(),
+            },
+            {
+              label: "Total Spend",
+              value: formatPrice(data.summary.totalSpend),
+            },
+            {
+              label: "Highest Bid",
+              value: formatPrice(data.summary.maxPrice),
+            },
+            {
+              label: "Avg Winning Bid",
+              value: formatPrice(data.summary.avgPrice),
+            },
+          ].map((stat) => (
+            <Paper
+              key={stat.label}
+              elevation={0}
+              sx={{
+                p: 2,
+                borderRadius: 2.5,
+                border: "1px solid",
+                borderColor: "divider",
+                textAlign: "center",
+              }}
+            >
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                fontWeight={600}
+                sx={{ display: "block", mb: 0.5 }}
+              >
+                {stat.label}
+              </Typography>
+              <Typography variant="h6" fontWeight={800}>
+                {stat.value}
+              </Typography>
+            </Paper>
+          ))}
+        </Box>
+      )}
 
       <Paper
         elevation={0}
@@ -579,8 +652,10 @@ function AuctionExplorer() {
                   value={params.season}
                   onChange={handleFilterChange("season")}
                   sx={{ "& .MuiSelect-select": { textAlign: "center" } }}
-                  InputProps={{
-                    sx: { borderRadius: 2, bgcolor: "background.paper" },
+                  slotProps={{
+                    input: {
+                      sx: { borderRadius: 2, bgcolor: "background.paper" },
+                    },
                   }}
                 >
                   <MenuItem value="" sx={{ justifyContent: "center" }}>
@@ -606,8 +681,10 @@ function AuctionExplorer() {
                   value={params.team}
                   onChange={handleFilterChange("team")}
                   sx={{ "& .MuiSelect-select": { textAlign: "center" } }}
-                  InputProps={{
-                    sx: { borderRadius: 2, bgcolor: "background.paper" },
+                  slotProps={{
+                    input: {
+                      sx: { borderRadius: 2, bgcolor: "background.paper" },
+                    },
                   }}
                 >
                   <MenuItem value="" sx={{ justifyContent: "center" }}>
@@ -632,8 +709,10 @@ function AuctionExplorer() {
                   value={params.role}
                   onChange={handleFilterChange("role")}
                   sx={{ "& .MuiSelect-select": { textAlign: "center" } }}
-                  InputProps={{
-                    sx: { borderRadius: 2, bgcolor: "background.paper" },
+                  slotProps={{
+                    input: {
+                      sx: { borderRadius: 2, bgcolor: "background.paper" },
+                    },
                   }}
                 >
                   <MenuItem value="" sx={{ justifyContent: "center" }}>
@@ -658,8 +737,10 @@ function AuctionExplorer() {
                   value={params.nationality}
                   onChange={handleFilterChange("nationality")}
                   sx={{ "& .MuiSelect-select": { textAlign: "center" } }}
-                  InputProps={{
-                    sx: { borderRadius: 2, bgcolor: "background.paper" },
+                  slotProps={{
+                    input: {
+                      sx: { borderRadius: 2, bgcolor: "background.paper" },
+                    },
                   }}
                 >
                   <MenuItem value="" sx={{ justifyContent: "center" }}>
@@ -674,6 +755,37 @@ function AuctionExplorer() {
                       {n}
                     </MenuItem>
                   ))}
+                </TextField>
+              </Box>
+              <Box sx={{ flex: { xs: "1 1 100%", sm: "1 1 140px" } }}>
+                <TextField
+                  select
+                  fullWidth
+                  label="Sort By"
+                  value={`${params.sortBy}:${params.sortOrder}`}
+                  onChange={(e) => {
+                    const [sortBy, sortOrder] = e.target.value.split(":");
+                    setParams({ ...params, sortBy, sortOrder, page: 1 });
+                  }}
+                  sx={{ "& .MuiSelect-select": { textAlign: "center" } }}
+                  slotProps={{
+                    input: {
+                      sx: { borderRadius: 2, bgcolor: "background.paper" },
+                    },
+                  }}
+                >
+                  <MenuItem value="soldPrice:desc" sx={{ justifyContent: "center" }}>
+                    Highest Price
+                  </MenuItem>
+                  <MenuItem value="soldPrice:asc" sx={{ justifyContent: "center" }}>
+                    Lowest Price
+                  </MenuItem>
+                  <MenuItem value="season:desc" sx={{ justifyContent: "center" }}>
+                    Newest Season
+                  </MenuItem>
+                  <MenuItem value="season:asc" sx={{ justifyContent: "center" }}>
+                    Oldest Season
+                  </MenuItem>
                 </TextField>
               </Box>
             </Box>

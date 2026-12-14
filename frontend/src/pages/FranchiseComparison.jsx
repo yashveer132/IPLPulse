@@ -12,19 +12,56 @@ import {
   Tabs,
   Tab,
   Chip,
+  Alert,
+  Button,
+  IconButton,
+  Tooltip,
+  useTheme,
+  useMediaQuery,
 } from "@mui/material";
 import { useFranchises, useCompareFranchises } from "../hooks/useFranchise.js";
 import StatCard from "../components/common/StatCard.jsx";
 import { ChartSkeleton } from "../components/common/LoadingSkeleton.jsx";
 import PageHeader from "../components/common/PageHeader.jsx";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 import SportsCricketIcon from "@mui/icons-material/SportsCricket";
 import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
 import StarIcon from "@mui/icons-material/Star";
 import ShowChartIcon from "@mui/icons-material/ShowChart";
 import SecurityIcon from "@mui/icons-material/Security";
 import ExploreIcon from "@mui/icons-material/Explore";
-import AutoGraphIcon from "@mui/icons-material/AutoGraph";
-import AccountTreeIcon from "@mui/icons-material/AccountTree";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
+
+const getReadableColor = (hex, fallback = "#60a5fa") => {
+  if (!hex || typeof hex !== "string" || !hex.startsWith("#")) return fallback;
+  const raw = hex.slice(1);
+  const full =
+    raw.length === 3
+      ? raw
+          .split("")
+          .map((c) => c + c)
+          .join("")
+      : raw;
+  if (full.length !== 6) return hex;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  if (luminance >= 0.42) return hex;
+  const mix = (c) => Math.round(c + (255 - c) * 0.62);
+  return `#${[mix(r), mix(g), mix(b)]
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
+};
+
+const ICONIC_RIVALRIES = [
+  { t1: "MI", t2: "CSK", title: "MI vs CSK", tag: "The IPL El Clasico" },
+  { t1: "RCB", t2: "KKR", title: "RCB vs KKR", tag: "49 All-Out & Fireworks" },
+  { t1: "CSK", t2: "RCB", title: "CSK vs RCB", tag: "The Southern Derby" },
+  { t1: "MI", t2: "KKR", title: "MI vs KKR", tag: "Champions Showdown" },
+  { t1: "RR", t2: "PBKS", title: "RR vs PBKS", tag: "Last-Over Thrillers" },
+  { t1: "GT", t2: "RR", title: "GT vs RR", tag: "2022 Final Rematch" },
+];
 
 function TabPanel(props) {
   const { children, value, index, ...other } = props;
@@ -139,7 +176,7 @@ const LeaderboardCard = ({
             </Typography>
             <Box sx={{ flexGrow: 1, minWidth: 0, mx: 2 }}>
               <Typography variant="body1" fontWeight={700} noWrap>
-                {item.name}
+                {getPlayerDisplayName({ name: item.name })}
               </Typography>
               {item.team && (
                 <Typography
@@ -311,18 +348,28 @@ const CompactStat = ({ title, value, icon: Icon, color = "primary.main" }) => (
 );
 
 function FranchiseComparison() {
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const [team1, setTeam1] = useState("");
   const [team2, setTeam2] = useState("");
   const [tabValue, setTabValue] = useState(0);
 
   const { data: franchises } = useFranchises();
-  const { data: comparisonData, isLoading } = useCompareFranchises([
-    team1,
-    team2,
-  ]);
+  const {
+    data: comparisonData,
+    isLoading,
+    isError,
+    refetch,
+  } = useCompareFranchises([team1, team2]);
 
-  const f1 = comparisonData?.franchises?.[0];
-  const f2 = comparisonData?.franchises?.[1];
+  const f1Raw = comparisonData?.franchises?.[0];
+  const f2Raw = comparisonData?.franchises?.[1];
+  const f1 = f1Raw
+    ? { ...f1Raw, color: getReadableColor(f1Raw.color, "#60a5fa") }
+    : null;
+  const f2 = f2Raw
+    ? { ...f2Raw, color: getReadableColor(f2Raw.color, "#f59e0b") }
+    : null;
   const h2h = comparisonData?.h2h;
   const causality = h2h?.causality;
 
@@ -410,14 +457,41 @@ function FranchiseComparison() {
             </TextField>
           </Box>
 
-          <Typography
-            variant="h4"
-            fontWeight={900}
-            color="text.disabled"
-            sx={{ fontStyle: "italic", letterSpacing: 2, py: { xs: 1, sm: 0 } }}
+          <Box
+            sx={{
+              display: "flex",
+              alignItems: "center",
+              gap: 1.5,
+              py: { xs: 1, sm: 0 },
+            }}
           >
-            VS
-          </Typography>
+            <Typography
+              variant="h4"
+              fontWeight={900}
+              color="text.disabled"
+              sx={{ fontStyle: "italic", letterSpacing: 2 }}
+            >
+              VS
+            </Typography>
+            {team1 && team2 && (
+              <Tooltip title="Swap Teams">
+                <IconButton
+                  size="small"
+                  onClick={() => {
+                    setTeam1(team2);
+                    setTeam2(team1);
+                  }}
+                  sx={{
+                    border: "1px solid",
+                    borderColor: "divider",
+                    bgcolor: "background.default",
+                  }}
+                >
+                  <SwapHorizIcon fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            )}
+          </Box>
 
           <Box sx={{ width: { xs: "100%", sm: 280 } }}>
             <TextField
@@ -474,7 +548,19 @@ function FranchiseComparison() {
         </Box>
       </Paper>
 
-      {isLoading ? (
+      {isError ? (
+        <Alert
+          severity="error"
+          sx={{ mb: 4, borderRadius: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          Failed to compare franchises. Please try again.
+        </Alert>
+      ) : isLoading ? (
         <ChartSkeleton message="Comparing franchise rosters and match histories..." />
       ) : f1 && f2 && h2h ? (
         <>
@@ -490,15 +576,17 @@ function FranchiseComparison() {
             <Tabs
               value={tabValue}
               onChange={handleTabChange}
-              centered
+              variant={isMobile ? "scrollable" : "fullWidth"}
+              scrollButtons={isMobile ? "auto" : undefined}
+              allowScrollButtonsMobile={isMobile ? true : undefined}
               textColor="primary"
               indicatorColor="primary"
               sx={{
                 width: "100%",
                 "& .MuiTab-root": {
-                  fontSize: "1rem",
+                  fontSize: { xs: "0.875rem", sm: "1rem" },
                   textTransform: "none",
-                  px: 3,
+                  px: { xs: 2, sm: 3 },
                   minWidth: "auto",
                 },
               }}
@@ -1137,7 +1225,7 @@ function FranchiseComparison() {
                               mb={2}
                               sx={{ fontSize: { xs: "0.85rem", sm: "1rem" } }}
                             >
-                              {x.name}
+                              {getPlayerDisplayName({ name: x.name })}
                             </Typography>
 
                             <Box
@@ -1672,40 +1760,71 @@ function FranchiseComparison() {
                 color="#9C27B0"
                 renderItem={(item) => item.sixes}
               />
-              <LeaderboardCard
-                title="Fielding Supremacy (Catches)"
-                data={h2h.topFielders}
-                icon={<EmojiEventsIcon />}
-                color="#FFC107"
-                renderItem={(item) => item.catches}
-              />
             </Box>
           </TabPanel>
         </>
       ) : (
-        <Paper
-          elevation={0}
-          sx={{
-            p: 6,
-            textAlign: "center",
-            borderRadius: 4,
-            border: "1px dashed rgba(255, 255, 255, 0.1)",
-            bgcolor: "rgba(255,255,255,0.01)",
-            mt: 4,
-          }}
-        >
+        <Box sx={{ mt: 2 }}>
           <Typography
             variant="h6"
-            color="text.secondary"
-            sx={{ fontWeight: "bold", mb: 1 }}
+            fontWeight={800}
+            align="center"
+            sx={{ mb: 1 }}
           >
-            Select Teams to Compare
+            Iconic IPL Rivalries
           </Typography>
-          <Typography variant="body2" color="text.secondary">
-            Choose two franchises from the dropdown menus above to compare their
-            historical records, head-to-head match stats, and tactical metrics.
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            align="center"
+            sx={{ mb: 3 }}
+          >
+            Pick a classic rivalry below or select any two franchises above for a full head-to-head breakdown.
           </Typography>
-        </Paper>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, 1fr)",
+                md: "repeat(3, 1fr)",
+              },
+              gap: 2.5,
+            }}
+          >
+            {ICONIC_RIVALRIES.map((riv) => (
+              <Paper
+                key={riv.title}
+                elevation={0}
+                onClick={() => {
+                  setTeam1(riv.t1);
+                  setTeam2(riv.t2);
+                }}
+                sx={{
+                  p: 3,
+                  borderRadius: 3,
+                  border: "1px solid",
+                  borderColor: "divider",
+                  textAlign: "center",
+                  cursor: "pointer",
+                  transition: "all 0.2s",
+                  "&:hover": {
+                    transform: "translateY(-3px)",
+                    borderColor: "primary.main",
+                    bgcolor: "action.hover",
+                  },
+                }}
+              >
+                <Typography variant="h6" fontWeight={900} sx={{ mb: 0.5 }}>
+                  {riv.title}
+                </Typography>
+                <Typography variant="caption" color="text.secondary" fontWeight={600}>
+                  {riv.tag}
+                </Typography>
+              </Paper>
+            ))}
+          </Box>
+        </Box>
       )}
     </Box>
   );

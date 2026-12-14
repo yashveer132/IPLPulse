@@ -30,7 +30,7 @@ export const usePlayerValueRankings = (params, options = {}) => {
   return useQuery({
     queryKey: ["playerValueRankings", params],
     queryFn: () => analyticsApi.getPlayerValueRankings(params),
-    keepPreviousData: true,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -40,6 +40,7 @@ export const usePlayerValueBreakdown = (playerId, options = {}) => {
     queryKey: ["analytics", "playerValueBreakdown", playerId],
     queryFn: () => analyticsApi.getPlayerValueBreakdown(playerId),
     enabled: !!playerId,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };

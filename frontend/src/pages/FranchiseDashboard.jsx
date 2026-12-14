@@ -13,6 +13,8 @@ import {
   Select,
   MenuItem,
   Avatar,
+  Alert,
+  Button,
   useTheme,
   useMediaQuery,
 } from "@mui/material";
@@ -25,7 +27,6 @@ import {
   useFranchiseSeasons,
   useFranchiseSquad,
 } from "../hooks/useFranchise.js";
-import { useAuctionSeasons } from "../hooks/useAuction.js";
 import { CardSkeleton } from "../components/common/LoadingSkeleton.jsx";
 import StatCard from "../components/common/StatCard.jsx";
 import SpendingChart from "../components/charts/SpendingChart.jsx";
@@ -68,7 +69,12 @@ function FranchiseDashboard() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
 
-  const { data: franchise, isLoading: loadingFranchise } = useFranchiseById(id);
+  const {
+    data: franchise,
+    isLoading: loadingFranchise,
+    isError: errorFranchise,
+    refetch: refetchFranchise,
+  } = useFranchiseById(id);
   const { data: seasons, isLoading: loadingSeasons } = useFranchiseSeasons(id, {
     enabled: !!id,
   });
@@ -78,7 +84,6 @@ function FranchiseDashboard() {
     [seasons],
   );
 
-  const { data: auctionSeasons } = useAuctionSeasons();
   const [selectedSeason, setSelectedSeason] = useState("");
 
   useEffect(() => {
@@ -116,6 +121,20 @@ function FranchiseDashboard() {
   if (loadingFranchise)
     return (
       <CardSkeleton message="Loading franchise history and analytics..." />
+    );
+  if (errorFranchise)
+    return (
+      <Alert
+        severity="error"
+        sx={{ borderRadius: 2 }}
+        action={
+          <Button color="inherit" size="small" onClick={() => refetchFranchise()}>
+            Retry
+          </Button>
+        }
+      >
+        Failed to load franchise details. Please try again.
+      </Alert>
     );
   if (!franchise) return <Typography>Franchise not found.</Typography>;
 
@@ -207,8 +226,6 @@ function FranchiseDashboard() {
   ];
 
   const COLORS = ["#6366f1", "#ec4899", "#10b981", "#f59e0b"];
-  const minAuctionYear = auctionSeasons ? Math.min(...auctionSeasons) : "";
-  const maxAuctionYear = auctionSeasons ? Math.max(...auctionSeasons) : "";
 
   return (
     <Box sx={{ maxWidth: 1400, mx: "auto" }}>

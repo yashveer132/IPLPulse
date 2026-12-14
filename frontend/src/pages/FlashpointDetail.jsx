@@ -1,31 +1,30 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import {
   Box,
   Typography,
   Container,
-  CircularProgress,
   Grid,
   Paper,
   Chip,
-  Divider,
   List,
   ListItem,
   ListItemIcon,
   ListItemText,
   Button,
+  Alert,
 } from "@mui/material";
+import { useQuery } from "@tanstack/react-query";
 import ArrowBackIcon from "@mui/icons-material/ArrowBack";
 import VerifiedIcon from "@mui/icons-material/Verified";
 import GavelIcon from "@mui/icons-material/Gavel";
 import PolicyIcon from "@mui/icons-material/Policy";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import WarningAmberIcon from "@mui/icons-material/WarningAmber";
-import TimelineIcon from "@mui/icons-material/Timeline";
-import { motion } from "framer-motion";
 import api from "../api/apiClient.js";
 import CausalHistoryEngine from "../components/common/CausalHistoryEngine.jsx";
 import PageLoader from "../components/common/PageLoader.jsx";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 
 const ConfidenceLabel = ({ strength }) => {
   const configs = {
@@ -56,29 +55,31 @@ const ConfidenceLabel = ({ strength }) => {
 
 const FlashpointDetail = () => {
   const { id } = useParams();
-  const [loading, setLoading] = useState(true);
-  const [fp, setFp] = useState(null);
-  const [graphData, setGraphData] = useState(null);
 
   useEffect(() => {
     window.scrollTo(0, 0);
-    setLoading(true);
-    const fetchDetail = async () => {
-      try {
-        const [resFp, resGraph] = await Promise.all([
-          api.get(`/flashpoints/${id}`),
-          api.get(`/flashpoints/${id}/graph`),
-        ]);
-        setFp(resFp || null);
-        setGraphData(resGraph || null);
-      } catch (err) {
-        console.error(err);
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchDetail();
   }, [id]);
+
+  const {
+    data: detailBundle,
+    isLoading: loading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["flashpoints", "detail", id],
+    queryFn: async () => {
+      const [resFp, resGraph] = await Promise.all([
+        api.get(`/flashpoints/${id}`),
+        api.get(`/flashpoints/${id}/graph`),
+      ]);
+      return { fp: resFp || null, graphData: resGraph || null };
+    },
+    enabled: !!id,
+    staleTime: 30 * 60 * 1000,
+  });
+
+  const fp = detailBundle?.fp || null;
+  const graphData = detailBundle?.graphData || null;
 
   if (loading)
     return (
@@ -87,6 +88,22 @@ const FlashpointDetail = () => {
         title="Historical Event Details"
         message="Analyzing historical significance, causal connections, and timelines..."
       />
+    );
+  if (isError)
+    return (
+      <Container maxWidth="xl" sx={{ py: 4 }}>
+        <Alert
+          severity="error"
+          sx={{ borderRadius: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          Failed to load flashpoint details. Please try again.
+        </Alert>
+      </Container>
     );
   if (!fp)
     return (
@@ -203,7 +220,11 @@ const FlashpointDetail = () => {
                 />
               ))}
               {fp.affectedPlayers?.map((p) => (
-                <Chip key={p} label={p} variant="outlined" />
+                <Chip
+                  key={p}
+                  label={getPlayerDisplayName({ name: p })}
+                  variant="outlined"
+                />
               ))}
             </Box>
           </Box>
@@ -479,62 +500,6 @@ const FlashpointDetail = () => {
         </Grid>
 
         <Grid size={{ xs: 12, md: 4 }}>
-          <Paper
-            sx={{
-              p: { xs: 2.5, sm: 4 },
-              mb: 4,
-              bgcolor: "rgba(99, 102, 241, 0.03)",
-              border: "1px solid rgba(99, 102, 241, 0.15)",
-              borderLeft: "5px solid #6366f1",
-              borderRadius: 4,
-            }}
-          >
-            <Typography
-              variant="subtitle2"
-              align="center"
-              sx={{
-                mb: 3,
-                color: "text.secondary",
-                fontWeight: "bold",
-                letterSpacing: 1,
-              }}
-            >
-              EVENT IMPORTANCE BREAKDOWN
-            </Typography>
-            <Box
-              sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}
-            >
-              <Typography variant="body2">Severity Rating</Typography>
-              <Typography variant="body2" sx={{ fontWeight: "bold" }}>
-                {fp.severity} / 10
-              </Typography>
-            </Box>
-            <Box
-              sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}
-            >
-              <Typography variant="body2">Historical Importance</Typography>
-              <Typography variant="body2" sx={{ fontWeight: "bold" }}>
-                {fp.importance} / 100
-              </Typography>
-            </Box>
-            <Box
-              sx={{ display: "flex", justifyContent: "space-between", mb: 1.5 }}
-            >
-              <Typography variant="body2">Evidence Reliability</Typography>
-              <Typography variant="body2" sx={{ fontWeight: "bold" }}>
-                {fp.reliability} / 10
-              </Typography>
-            </Box>
-            <Box
-              sx={{ display: "flex", justifyContent: "space-between", mb: 0 }}
-            >
-              <Typography variant="body2">Media Exposure</Typography>
-              <Typography variant="body2" sx={{ fontWeight: "bold" }}>
-                {fp.mediaAttention} / 10
-              </Typography>
-            </Box>
-          </Paper>
-
           {fp.impactMetrics && Object.keys(fp.impactMetrics).length > 0 && (
             <Paper
               sx={{

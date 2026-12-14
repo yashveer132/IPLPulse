@@ -5,6 +5,7 @@ export const useFranchises = (options = {}) => {
   return useQuery({
     queryKey: ["franchises"],
     queryFn: () => franchiseApi.getFranchises(),
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -14,6 +15,7 @@ export const useFranchiseById = (id, options = {}) => {
     queryKey: ["franchise", id],
     queryFn: () => franchiseApi.getFranchiseById(id),
     enabled: !!id,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -23,6 +25,7 @@ export const useFranchiseSeasons = (id, options = {}) => {
     queryKey: ["franchise", id, "seasons"],
     queryFn: () => franchiseApi.getFranchiseSeasons(id),
     enabled: !!id,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -32,6 +35,7 @@ export const useFranchiseSquad = (id, season, options = {}) => {
     queryKey: ["franchise", id, "squad", season],
     queryFn: () => franchiseApi.getFranchiseSquad(id, season),
     enabled: !!id && !!season,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -41,6 +45,7 @@ export const useCompareFranchises = (ids, options = {}) => {
     queryKey: ["compareFranchises", ids],
     queryFn: () => franchiseApi.compareFranchises(ids),
     enabled: Array.isArray(ids) && ids.length > 1 && !!ids[0] && !!ids[1],
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -50,6 +55,7 @@ export const useFranchiseIntelligence = (id, options = {}) => {
     queryKey: ["franchise", id, "intelligence"],
     queryFn: () => franchiseApi.getFranchiseIntelligence(id),
     enabled: !!id,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -59,6 +65,7 @@ export const useFranchiseLegends = (id, options = {}) => {
     queryKey: ["franchise", id, "legends"],
     queryFn: () => franchiseApi.getFranchiseLegends(id),
     enabled: !!id,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -68,6 +75,7 @@ export const useFranchiseRivalries = (id, options = {}) => {
     queryKey: ["franchise", id, "rivalries"],
     queryFn: () => franchiseApi.getFranchiseRivalries(id),
     enabled: !!id,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -77,6 +85,7 @@ export const useHomeFortress = (id, options = {}) => {
     queryKey: ["franchise", id, "fortress"],
     queryFn: () => franchiseApi.getHomeFortress(id),
     enabled: !!id,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };
@@ -86,6 +95,7 @@ export const useAuctionIntelligence = (id, options = {}) => {
     queryKey: ["franchise", id, "auctionIntelligence"],
     queryFn: () => franchiseApi.getAuctionIntelligence(id),
     enabled: !!id,
+    staleTime: 30 * 60 * 1000,
     ...options,
   });
 };

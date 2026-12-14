@@ -7,12 +7,26 @@ import {
   Paper,
   Chip,
   Button,
+  Alert,
+  Snackbar,
+  Dialog,
+  DialogTitle,
+  DialogContent,
+  IconButton,
   useTheme,
   useMediaQuery,
 } from "@mui/material";
 import LoadingCard from "../components/common/LoadingCard.jsx";
 import { useNavigate } from "react-router-dom";
 import FileDownloadIcon from "@mui/icons-material/FileDownload";
+import InfoOutlinedIcon from "@mui/icons-material/InfoOutlined";
+import CloseIcon from "@mui/icons-material/Close";
+import TrendingUpIcon from "@mui/icons-material/TrendingUp";
+import WhatshotIcon from "@mui/icons-material/Whatshot";
+import AccessTimeIcon from "@mui/icons-material/AccessTime";
+import TimelineIcon from "@mui/icons-material/Timeline";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import CalculateIcon from "@mui/icons-material/Calculate";
 import { usePlayerValueRankings } from "../hooks/useAnalytics.js";
 import { analyticsApi } from "../api/index.js";
 import DataTable from "../components/common/DataTable.jsx";
@@ -29,25 +43,18 @@ function PlayerValueRankings() {
   const [tab, setTab] = useState(0);
   const [params, setParams] = useState({ page: 1, limit: 50 });
   const [isExporting, setIsExporting] = useState(false);
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [alertState, setAlertState] = useState({
+    open: false,
+    message: "",
+    severity: "info",
+  });
 
   const role = ROLES[tab];
-  const { data, isLoading } = usePlayerValueRankings({ role, ...params });
-
-  if (isLoading && !data) {
-    return (
-      <Box sx={{ mx: "auto", p: 2 }}>
-        <PageHeader
-          title="Player Value Rankings"
-          subtitle="Explore all-time and seasonal valuation scores for IPL players"
-        />
-        <LoadingCard
-          title="Calculating Value Rankings"
-          message="Analyzing historical salaries and player performance..."
-          minHeight="60vh"
-        />
-      </Box>
-    );
-  }
+  const { data, isLoading, isError, refetch } = usePlayerValueRankings({
+    role,
+    ...params,
+  });
 
   const handleExport = async () => {
     try {
@@ -60,7 +67,11 @@ function PlayerValueRankings() {
 
       const playersToExport = res?.players || [];
       if (playersToExport.length === 0) {
-        alert("No data available to export");
+        setAlertState({
+          open: true,
+          message: "No data available to export.",
+          severity: "warning",
+        });
         return;
       }
 
@@ -70,6 +81,7 @@ function PlayerValueRankings() {
         "Role",
         "Batting Value Score",
         "Bowling Value Score",
+        "Consistency Score",
         "Normalized Value Score",
       ];
 
@@ -81,6 +93,7 @@ function PlayerValueRankings() {
           `"${row.player.role}"`,
           Math.round(row.battingValueScore),
           Math.round(row.bowlingValueScore),
+          Math.round(row.consistencyScore || 0),
           displayScore,
         ].join(",");
       });
@@ -101,7 +114,11 @@ function PlayerValueRankings() {
       document.body.removeChild(link);
     } catch (error) {
       console.error("Export failed:", error);
-      alert("Failed to export rankings. Please try again.");
+      setAlertState({
+        open: true,
+        message: "Failed to export rankings. Please try again.",
+        severity: "error",
+      });
     } finally {
       setIsExporting(false);
     }
@@ -199,28 +216,49 @@ function PlayerValueRankings() {
       ),
     },
     {
+      id: "consistency",
+      label: isXs ? "Consist." : "Consistency",
+      align: "center",
+      headerAlign: "center",
+      render: (_, row) => (
+        <Typography variant="body2" fontWeight={600} color="text.secondary">
+          {Math.round(row.consistencyScore || 0)}
+        </Typography>
+      ),
+    },
+    {
       id: "total",
       label: isXs ? "Score" : "Value Score",
       align: "center",
       headerAlign: "center",
       render: (_, row) => {
         const displayScore = Math.round(row.lifetimeValueScore);
-        let chipBg = "linear-gradient(135deg, #00c6ff 0%, #0072ff 100%)";
-        if (row.rank === 1 || displayScore >= 93) {
-          chipBg = "linear-gradient(135deg, #FFE000 0%, #799F0C 100%)";
-        } else if (displayScore >= 80) {
-          chipBg = "linear-gradient(135deg, #F000FF 0%, #7B00FF 100%)";
+        const isDark = theme.palette.mode === "dark";
+        let bg = isDark ? "rgba(148, 163, 184, 0.16)" : "rgba(100, 116, 139, 0.12)";
+        let fg = isDark ? "#cbd5e1" : "#334155";
+        let border = isDark ? "rgba(148, 163, 184, 0.3)" : "rgba(100, 116, 139, 0.25)";
+        if (displayScore >= 85) {
+          bg = isDark ? "rgba(16, 185, 129, 0.18)" : "rgba(16, 185, 129, 0.14)";
+          fg = isDark ? "#34d399" : "#047857";
+          border = isDark ? "rgba(52, 211, 153, 0.4)" : "rgba(5, 150, 105, 0.35)";
+        } else if (displayScore >= 75) {
+          bg = isDark ? "rgba(59, 130, 246, 0.18)" : "rgba(37, 99, 235, 0.12)";
+          fg = isDark ? "#60a5fa" : "#1d4ed8";
+          border = isDark ? "rgba(96, 165, 250, 0.4)" : "rgba(37, 99, 235, 0.3)";
         }
         return (
           <Chip
             label={displayScore}
+            size="small"
             sx={{
-              fontWeight: 900,
-              background: chipBg,
-              color: "#fff",
-              px: 1.5,
-              borderRadius: "6px",
-              boxShadow: "0 2px 8px rgba(0,0,0,0.15)",
+              fontWeight: 800,
+              bgcolor: bg,
+              color: fg,
+              border: "1px solid",
+              borderColor: border,
+              px: 1,
+              borderRadius: 1.5,
+              minWidth: 48,
             }}
           />
         );
@@ -231,9 +269,38 @@ function PlayerValueRankings() {
   return (
     <Box sx={{ pb: 6 }}>
       <PageHeader
-        title="Player Valuation Index"
-        subtitle="Proprietary metric measuring overall player impact on a 100-point scale"
+        title="Player Value & ROI"
+        subtitle="All-time and role-adjusted career valuation scores on a 100-point scale"
       />
+      <Box sx={{ display: "flex", justifyContent: "center", mb: 3, mt: -1.5 }}>
+        <Button
+          size="small"
+          variant="outlined"
+          startIcon={<InfoOutlinedIcon />}
+          onClick={() => setInfoOpen(true)}
+          sx={{
+            borderRadius: 2,
+            textTransform: "none",
+            fontWeight: 600,
+          }}
+        >
+          How Score Works
+        </Button>
+      </Box>
+
+      {isError && (
+        <Alert
+          severity="error"
+          sx={{ mb: 3, borderRadius: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={() => refetch()}>
+              Retry
+            </Button>
+          }
+        >
+          Failed to load player value rankings. Please try again.
+        </Alert>
+      )}
 
       <Paper
         sx={{
@@ -310,21 +377,149 @@ function PlayerValueRankings() {
         </Button>
       </Paper>
 
-      <DataTable
-        columns={columns}
-        data={data?.players}
-        isLoading={isLoading}
-        loadingMessage="Compiling player value score rankings..."
-        onRowClick={(row) =>
-          navigate(`/analytics/player-value/${row.playerId}`)
-        }
-        total={data?.pagination?.total}
-        page={params.page}
-        limit={params.limit}
-        onPageChange={(p) => setParams({ ...params, page: p })}
-        onLimitChange={(l) => setParams({ ...params, limit: l, page: 1 })}
-        minWidth={isXs ? 340 : 450}
-      />
+      {isLoading && !data ? (
+        <LoadingCard
+          title="Calculating Value Rankings"
+          message="Analyzing historical salaries and player performance..."
+          minHeight="50vh"
+        />
+      ) : (
+        <DataTable
+          columns={columns}
+          data={data?.players}
+          isLoading={isLoading}
+          loadingMessage="Compiling player value score rankings..."
+          onRowClick={(row) =>
+            navigate(`/analytics/player-value/${row.playerId}`)
+          }
+          total={data?.pagination?.total}
+          page={params.page}
+          limit={params.limit}
+          onPageChange={(p) => setParams({ ...params, page: p })}
+          onLimitChange={(l) => setParams({ ...params, limit: l, page: 1 })}
+          minWidth={isXs ? 340 : 450}
+        />
+      )}
+
+      <Dialog
+        open={infoOpen}
+        onClose={() => setInfoOpen(false)}
+        maxWidth="sm"
+        fullWidth
+        slotProps={{ paper: { sx: { borderRadius: 3 } } }}
+      >
+        <DialogTitle
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            justifyContent: "center",
+            position: "relative",
+            fontWeight: 800,
+            textAlign: "center",
+            px: 5,
+          }}
+        >
+          <Box sx={{ display: "inline-flex", alignItems: "center", gap: 1 }}>
+            <CalculateIcon color="primary" />
+            <span>How Value Score Is Calculated</span>
+          </Box>
+          <IconButton
+            onClick={() => setInfoOpen(false)}
+            size="small"
+            sx={{ position: "absolute", right: 12 }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent dividers>
+          <Typography
+            variant="body2"
+            color="text.secondary"
+            sx={{ mb: 2.5, textAlign: "center" }}
+          >
+            Each player with match history is scored on a 0–100 scale using five weighted pillars derived from PostgreSQL match and season records:
+          </Typography>
+          <Box sx={{ display: "flex", flexDirection: "column", gap: 1.25 }}>
+            {[
+              {
+                label: "40% Career Performance",
+                desc: "Role-adjusted batting, bowling, or all-rounder career impact.",
+                icon: <TrendingUpIcon fontSize="small" color="primary" />,
+              },
+              {
+                label: "25% Peak Season",
+                desc: "Highest single-season value relative to the league's 95th percentile.",
+                icon: <WhatshotIcon fontSize="small" color="warning" />,
+              },
+              {
+                label: "15% Longevity",
+                desc: "60% total matches played + 40% total IPL seasons.",
+                icon: <AccessTimeIcon fontSize="small" color="info" />,
+              },
+              {
+                label: "10% Consistency",
+                desc: "Season-to-season stability across a player's career.",
+                icon: <TimelineIcon fontSize="small" color="success" />,
+              },
+              {
+                label: "10% Match Impact",
+                desc: "Player of the Match awards normalized against league leaders.",
+                icon: <EmojiEventsIcon fontSize="small" sx={{ color: "#f59e0b" }} />,
+              },
+            ].map((item) => (
+              <Paper
+                key={item.label}
+                elevation={0}
+                sx={{
+                  p: 1.5,
+                  borderRadius: 2,
+                  border: "1px solid",
+                  borderColor: "divider",
+                  textAlign: "center",
+                }}
+              >
+                <Box
+                  sx={{
+                    display: "inline-flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 0.75,
+                    mb: 0.25,
+                  }}
+                >
+                  {item.icon}
+                  <Typography variant="subtitle2" fontWeight={700}>
+                    {item.label}
+                  </Typography>
+                </Box>
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{ display: "block" }}
+                >
+                  {item.desc}
+                </Typography>
+              </Paper>
+            ))}
+          </Box>
+        </DialogContent>
+      </Dialog>
+
+      <Snackbar
+        open={alertState.open}
+        autoHideDuration={4000}
+        onClose={() => setAlertState((prev) => ({ ...prev, open: false }))}
+        anchorOrigin={{ vertical: "top", horizontal: "center" }}
+      >
+        <Alert
+          onClose={() => setAlertState((prev) => ({ ...prev, open: false }))}
+          severity={alertState.severity}
+          variant="filled"
+          sx={{ borderRadius: 2, fontWeight: 600 }}
+        >
+          {alertState.message}
+        </Alert>
+      </Snackbar>
     </Box>
   );
 }

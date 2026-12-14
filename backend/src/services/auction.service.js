@@ -2,8 +2,7 @@ import { getPrisma } from "../config/index.js";
 import { buildSearchCondition } from "../utils/searchHelpers.js";
 import NodeCache from "node-cache";
 
-const auctionCache = new NodeCache({ stdTTL: 300, checkperiod: 60 });
-let allPlayerNamesCache = null;
+const auctionCache = new NodeCache({ stdTTL: 21600, checkperiod: 600 });
 
 export async function getAuctionEntries(params) {
   const cacheKey = JSON.stringify(params);
@@ -108,7 +107,7 @@ export async function getAuctionEntries(params) {
   const orderField = validSortFields.includes(sortBy) ? sortBy : "soldPrice";
   const orderDir = sortOrder === "asc" ? "asc" : "desc";
 
-  const [entries, total] = await Promise.all([
+  const [entries, total, agg] = await Promise.all([
     prisma.auctionEntry.findMany({
       where,
       skip,
@@ -124,10 +123,21 @@ export async function getAuctionEntries(params) {
       },
     }),
     prisma.auctionEntry.count({ where }),
+    prisma.auctionEntry.aggregate({
+      where,
+      _sum: { soldPrice: true },
+      _avg: { soldPrice: true },
+      _max: { soldPrice: true },
+    }),
   ]);
 
   const response = {
     entries,
+    summary: {
+      totalSpend: agg._sum?.soldPrice || 0,
+      avgPrice: agg._avg?.soldPrice ? Math.round(agg._avg.soldPrice) : 0,
+      maxPrice: agg._max?.soldPrice || 0,
+    },
     pagination: {
       page: parsedPage,
       limit: parsedLimit,

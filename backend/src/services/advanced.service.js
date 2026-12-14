@@ -287,7 +287,7 @@ export async function getPlayerValueRankings(
 
   const [analytics, total] = await Promise.all([
     prisma.playerAnalytics.findMany({
-      where: { player: roleFilter },
+      where: { player: roleFilter, lifetimeValueScore: { gt: 0 } },
       include: {
         player: {
           select: { id: true, name: true, role: true, nationality: true },
@@ -297,7 +297,9 @@ export async function getPlayerValueRankings(
       skip,
       take: limit,
     }),
-    prisma.playerAnalytics.count({ where: { player: roleFilter } }),
+    prisma.playerAnalytics.count({
+      where: { player: roleFilter, lifetimeValueScore: { gt: 0 } },
+    }),
   ]);
 
   return {
