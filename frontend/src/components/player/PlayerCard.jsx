@@ -1,5 +1,6 @@
 import { Card, CardContent, Typography, Box, Chip } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import { getPlayerDisplayName } from "../../utils/playerHelpers.js";
 
 function PlayerCard({ player }) {
   const navigate = useNavigate();
@@ -15,7 +16,7 @@ function PlayerCard({ player }) {
     >
       <CardContent>
         <Typography variant="h6" fontWeight={700} gutterBottom>
-          {player.name}
+          {getPlayerDisplayName(player)}
         </Typography>
 
         <Box sx={{ display: "flex", gap: 1, mb: 2, flexWrap: "wrap" }}>

@@ -17,6 +17,7 @@ import { usePlayerValueRankings } from "../hooks/useAnalytics.js";
 import { analyticsApi } from "../api/index.js";
 import DataTable from "../components/common/DataTable.jsx";
 import PageHeader from "../components/common/PageHeader.jsx";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 
 const ROLES = ["all", "batters", "bowlers", "all-rounders"];
 
@@ -76,7 +77,7 @@ function PlayerValueRankings() {
         const displayScore = Math.round(row.lifetimeValueScore);
         return [
           row.rank,
-          `"${row.player.name.replace(/"/g, '""')}"`,
+          `"${getPlayerDisplayName(row.player).replace(/"/g, '""')}"`,
           `"${row.player.role}"`,
           Math.round(row.battingValueScore),
           Math.round(row.bowlingValueScore),
@@ -158,7 +159,7 @@ function PlayerValueRankings() {
           }}
         >
           <Typography variant="body2" fontWeight={750} color="text.primary">
-            {row.player.name}
+            {getPlayerDisplayName(row.player)}
           </Typography>
           <Chip
             label={row.player.role}

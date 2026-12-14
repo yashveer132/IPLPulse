@@ -13,7 +13,10 @@ import GroupIcon from "@mui/icons-material/Group";
 import { useNavigate } from "react-router-dom";
 import { usePlayers } from "../../hooks/usePlayer.js";
 import { useFranchises } from "../../hooks/useFranchise.js";
-import { getPlayerDisplayName } from "../../utils/playerHelpers.js";
+import {
+  getPlayerDisplayName,
+  deduplicatePlayers,
+} from "../../utils/playerHelpers.js";
 
 function SearchAutocomplete({
   sx = {},
@@ -64,8 +67,9 @@ function SearchAutocomplete({
     }
 
     if (playersData?.players) {
+      const unique = deduplicatePlayers(playersData.players);
       newOptions.push(
-        ...playersData.players.map((p) => ({
+        ...unique.map((p) => ({
           type: "Player",
           id: p.id,
           label: getPlayerDisplayName(p),
@@ -91,7 +95,7 @@ function SearchAutocomplete({
       onChange={(event, newValue) => {
         if (newValue) {
           if (newValue.type === "Player") {
-            navigate(`/players/${newValue.id}`);
+            navigate(`/analytics/player-intelligence/${newValue.id}`);
           } else if (newValue.type === "Franchise") {
             navigate(`/franchises/${newValue.id}`);
           }

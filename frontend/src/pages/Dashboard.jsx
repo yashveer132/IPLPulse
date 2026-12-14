@@ -16,7 +16,6 @@ import {
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import SearchAutocomplete from "../components/common/SearchAutocomplete.jsx";
 import apiClient from "../api/apiClient.js";
 import { usePlatformSummary } from "../hooks/useAnalytics.js";
 import { useFranchises } from "../hooks/useFranchise.js";
@@ -380,40 +379,16 @@ function Dashboard() {
           <Typography
             variant="h6"
             sx={{
-              mb: 3,
+              mb: 4,
               fontWeight: 400,
-              color: "rgba(255,255,255,0.82)",
-              fontSize: { xs: "0.95rem", sm: "1.1rem", md: "1.2rem" },
-              maxWidth: 640,
+              color: "rgba(255,255,255,0.85)",
+              fontSize: { xs: "0.95rem", sm: "1.08rem", md: "1.15rem" },
+              whiteSpace: { xs: "normal", md: "nowrap" },
               mx: "auto",
             }}
           >
-            Ball-by-ball performance intelligence, auction ROI, head-to-head
-            rivalries, and franchise analytics.
+            Every season, every player, records & milestones, auction steals, and iconic rivalries — all in one place.
           </Typography>
-
-          <Box
-            sx={{
-              display: "flex",
-              justifyContent: "center",
-              mb: 4,
-              px: { xs: 0, sm: 2 },
-            }}
-          >
-            <SearchAutocomplete
-              size="medium"
-              placeholder="Search any player or franchise (e.g. Virat Kohli, CSK, Bumrah)..."
-              sx={{
-                maxWidth: { xs: "100%", sm: 540 },
-                bgcolor: "rgba(17, 24, 39, 0.88)",
-                borderRadius: 2,
-                backdropFilter: "blur(10px)",
-                "& .MuiOutlinedInput-root": {
-                  borderRadius: 2,
-                },
-              }}
-            />
-          </Box>
 
           <Box
             sx={{

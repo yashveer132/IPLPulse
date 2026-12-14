@@ -14,6 +14,7 @@ const RECORD_VALUE_SUFFIX = {
   "death-sr": " SR",
   "venue-sr": " SR",
   "career-average": " Avg",
+  "career-economy": " Econ",
   "sixes-per-innings": " /inn",
   "six-frequency": " /100b",
 };
@@ -28,12 +29,12 @@ export async function getDynamicRecord(categoryId, recordId) {
   const result =
     suffix && Array.isArray(rawResult)
       ? rawResult.map((item) => ({
-          ...item,
-          value:
-            typeof item.value === "string" && item.value.endsWith(suffix.trim())
-              ? item.value
-              : `${item.value}${suffix}`,
-        }))
+        ...item,
+        value:
+          typeof item.value === "string" && item.value.endsWith(suffix.trim())
+            ? item.value
+            : `${item.value}${suffix}`,
+      }))
       : rawResult;
 
   if (Array.isArray(result) && result.length > 0) {
@@ -602,15 +603,27 @@ async function computeDynamicRecord(categoryId, recordId) {
         })
         .then((res) => formatPlayerStats(res, prisma, "_sum", "dotBalls"));
 
-    case "career-maidens":
-      return await prisma.playerMatchStats
-        .groupBy({
-          by: ["playerId"],
-          _sum: { maidens: true },
-          orderBy: { _sum: { maidens: "desc" } },
-          take: limit,
-        })
-        .then((res) => formatPlayerStats(res, prisma, "_sum", "maidens"));
+    case "career-economy": {
+      const econStats = await prisma.playerMatchStats.groupBy({
+        by: ["playerId"],
+        _sum: { runsConceded: true, oversBowled: true, wickets: true },
+        having: { oversBowled: { _sum: { gte: 100 } } },
+      });
+      econStats.forEach((s) => {
+        s.economy =
+          s._sum.oversBowled > 0
+            ? s._sum.runsConceded / s._sum.oversBowled
+            : 99;
+      });
+      econStats.sort((a, b) => a.economy - b.economy);
+      return await formatRawMatchStats(
+        econStats.slice(0, limit),
+        prisma,
+        "economy",
+        (s) =>
+          `${Math.round(s._sum.oversBowled)} overs, ${s._sum.wickets} wkts`,
+      );
+    }
 
     case "career-5w": {
       const w5Stats = await prisma.playerMatchStats.groupBy({
@@ -1052,6 +1065,7 @@ async function computeDynamicRecord(categoryId, recordId) {
       });
       return h2h.map((row) => ({
         player: row.bowler,
+        opponent: row.batter,
         value: `${row.dismissals}x`,
         context: `vs ${row.batter?.name || "Unknown"} (${row.ballsFaced} balls, ${row.runsScored} runs)`,
       }));

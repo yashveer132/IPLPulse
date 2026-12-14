@@ -20,6 +20,7 @@ import {
   useMediaQuery,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 import {
   useGreatestPurchases,
   useBiggestBargains,
@@ -103,7 +104,7 @@ export default function BestPurchases() {
       render: (_, row) => (
         <Box>
           <Typography variant="body2" fontWeight={700}>
-            {row.playerName}
+            {getPlayerDisplayName({ name: row.playerName })}
           </Typography>
           <Typography variant="caption" color="text.secondary">
             {row.team}
@@ -256,7 +257,7 @@ export default function BestPurchases() {
       render: (_, row) => (
         <Box>
           <Typography variant="body2" fontWeight={700}>
-            {row.playerName}
+            {getPlayerDisplayName({ name: row.playerName })}
           </Typography>
           <Typography variant="caption" color="text.secondary">
             {row.team}

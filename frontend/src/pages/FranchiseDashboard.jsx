@@ -18,6 +18,7 @@ import {
 } from "@mui/material";
 import MemoryIcon from "@mui/icons-material/Memory";
 import IntelligenceTab from "../components/franchise/IntelligenceTab.jsx";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 import { motion } from "framer-motion";
 import {
   useFranchiseById,
@@ -184,11 +185,11 @@ function FranchiseDashboard() {
           }}
         >
           <Avatar sx={{ width: 32, height: 32, bgcolor: franchise.color }}>
-            {row.player.name.charAt(0)}
+            {getPlayerDisplayName(row.player).charAt(0)}
           </Avatar>
           <Box sx={{ textAlign: "left" }}>
             <Typography variant="body2" fontWeight={800}>
-              {row.player.name}
+              {getPlayerDisplayName(row.player)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               {row.player.nationality || "IND"}

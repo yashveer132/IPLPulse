@@ -17,6 +17,22 @@ try {
   console.error("Error loading manual aliases:", error);
 }
 
+export function getAliasNamesForPlayer(name) {
+  if (!name) return [];
+  const targetLower = name.trim().toLowerCase();
+  const matches = new Set([name.trim()]);
+  for (const [key, value] of Object.entries(aliases)) {
+    if (
+      key.toLowerCase() === targetLower ||
+      value.toLowerCase() === targetLower
+    ) {
+      matches.add(key);
+      matches.add(value);
+    }
+  }
+  return Array.from(matches);
+}
+
 export function buildSearchCondition(searchStr) {
   if (!searchStr) return undefined;
   const searchLower = searchStr.trim().toLowerCase();

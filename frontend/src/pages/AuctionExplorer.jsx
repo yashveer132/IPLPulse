@@ -19,6 +19,7 @@ import {
   Divider,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 import { motion } from "framer-motion";
 import SwordsIcon from "@mui/icons-material/Hardware";
 import TipsAndUpdatesIcon from "@mui/icons-material/TipsAndUpdates";
@@ -163,7 +164,7 @@ function AuctionExplorer() {
       render: (_, row) => (
         <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           <Typography variant="body2" fontWeight={600}>
-            {row.player.name}
+            {getPlayerDisplayName(row.player)}
           </Typography>
           <Typography variant="caption" color="text.secondary">
             {row.player.nationality}

@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Box,
   Typography,
   Paper,
-  Grid,
   Autocomplete,
   TextField,
   CircularProgress,
@@ -22,28 +21,30 @@ import {
   TableBody,
   Chip,
   IconButton,
+  Skeleton,
   useTheme,
   useMediaQuery,
 } from "@mui/material";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import CloseIcon from "@mui/icons-material/Close";
 import KeyboardDoubleArrowRightIcon from "@mui/icons-material/KeyboardDoubleArrowRight";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import { apiClient } from "../api/index.js";
 import PageHeader from "../components/common/PageHeader.jsx";
+import EmptyState from "../components/common/EmptyState.jsx";
 import {
   getPlayerDisplayName,
   deduplicatePlayers,
 } from "../utils/playerHelpers.js";
 
 function VenueMastery() {
-  const [players, setPlayers] = useState([]);
+  const queryClient = useQueryClient();
   const [player, setPlayer] = useState(null);
-  const [stats, setStats] = useState([]);
-  const [loading, setLoading] = useState(false);
+  const [activePlayerId, setActivePlayerId] = useState(null);
+  const [dropdownLimit, setDropdownLimit] = useState(60);
   const [selectedLogs, setSelectedLogs] = useState(null);
   const [selectedVenue, setSelectedVenue] = useState("");
-  const [searched, setSearched] = useState(false);
   const [carouselIndex, setCarouselIndex] = useState(0);
   const [selectedVenueOption, setSelectedVenueOption] = useState(null);
 
@@ -52,28 +53,44 @@ function VenueMastery() {
   const isSm = useMediaQuery(theme.breakpoints.up("sm"));
   const cardsPerPage = isMd ? 3 : isSm ? 2 : 1;
 
-  useEffect(() => {
-    apiClient
-      .get("/players?limit=3000")
-      .then((res) => {
-        const rawPlayers = res.players || [];
-        const seen = new Set();
-        const processed = [];
-        for (let i = 0; i < rawPlayers.length; i++) {
-          const p = rawPlayers[i];
-          if (!p) continue;
-          const disp = getPlayerDisplayName(p);
-          if (!disp || seen.has(disp)) continue;
-          seen.add(disp);
-          processed.push({
-            ...p,
-            displayName: disp,
-          });
-        }
-        setPlayers(processed);
-      })
-      .catch((err) => console.error(err));
-  }, []);
+  const { data: players = [] } = useQuery({
+    queryKey: ["players", "directory"],
+    queryFn: async () => {
+      const res = await apiClient.get("/players?limit=3000");
+      const unique = deduplicatePlayers(res.players || []);
+      return unique.map((p) => ({
+        ...p,
+        displayName: getPlayerDisplayName(p),
+      }));
+    },
+    staleTime: 60 * 60 * 1000,
+  });
+
+  const { data: venueRunKings = [], isLoading: loadingRunKings } = useQuery({
+    queryKey: ["dynamicRecord", "venue-records", "venue-runs"],
+    queryFn: () => apiClient.get("/records/venue-records/venue-runs"),
+    staleTime: 30 * 60 * 1000,
+  });
+
+  const { data: venueWktKings = [], isLoading: loadingWktKings } = useQuery({
+    queryKey: ["dynamicRecord", "venue-records", "venue-wickets"],
+    queryFn: () => apiClient.get("/records/venue-records/venue-wickets"),
+    staleTime: 30 * 60 * 1000,
+  });
+
+  const {
+    data: stats = [],
+    isLoading: loading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["venueMastery", activePlayerId],
+    queryFn: () => apiClient.get(`/analytics/venue-mastery/${activePlayerId}`),
+    enabled: Boolean(activePlayerId),
+    staleTime: 30 * 60 * 1000,
+  });
+
+  const searched = Boolean(activePlayerId);
 
   const handleSearch = (overridePlayer = null) => {
     const hasOverride =
@@ -81,27 +98,13 @@ function VenueMastery() {
       typeof overridePlayer === "object" &&
       "id" in overridePlayer;
     const targetPlayer = hasOverride ? overridePlayer : player;
-    if (targetPlayer) {
-      setLoading(true);
-      setSearched(true);
+    if (targetPlayer?.id) {
       if (hasOverride) {
         setPlayer(targetPlayer);
       }
-      apiClient
-        .get(`/analytics/venue-mastery/${targetPlayer.id}`)
-        .then((res) => {
-          setStats(res || []);
-          setCarouselIndex(0);
-          setSelectedVenueOption(null);
-          setLoading(false);
-        })
-        .catch((err) => {
-          console.error(err);
-          setStats([]);
-          setCarouselIndex(0);
-          setSelectedVenueOption(null);
-          setLoading(false);
-        });
+      setCarouselIndex(0);
+      setSelectedVenueOption(null);
+      setActivePlayerId(targetPlayer.id);
     }
   };
 
@@ -204,10 +207,10 @@ function VenueMastery() {
           <Autocomplete
             fullWidth
             options={players}
-            getOptionLabel={(option) => option.displayName || option.name}
+            getOptionLabel={(option) => option.displayName || option.name || ""}
             filterOptions={(options, state) => {
               const query = (state.inputValue || "").trim().toLowerCase();
-              if (!query) return options;
+              if (!query) return options.slice(0, dropdownLimit);
               return options.filter((option) => {
                 if (!option) return false;
                 const displayName = (
@@ -217,6 +220,24 @@ function VenueMastery() {
                 ).toLowerCase();
                 return displayName.includes(query);
               });
+            }}
+            onClose={() => setDropdownLimit(60)}
+            slotProps={{
+              listbox: {
+                onScroll: (event) => {
+                  const node = event.currentTarget;
+                  if (
+                    node.scrollTop + node.clientHeight >=
+                    node.scrollHeight - 40
+                  ) {
+                    setDropdownLimit((prev) =>
+                      prev < players.length
+                        ? Math.min(players.length, prev + 60)
+                        : prev,
+                    );
+                  }
+                },
+              },
             }}
             value={player}
             onChange={(e, val) => setPlayer(val)}
@@ -296,7 +317,11 @@ function VenueMastery() {
               key={item.name}
               label={item.label}
               onClick={() => {
-                const pObj = players.find((p) => p.name === item.name);
+                const pObj = players.find(
+                  (p) =>
+                    p.name?.toLowerCase() === item.name.toLowerCase() ||
+                    p.displayName?.toLowerCase() === item.label.toLowerCase(),
+                );
                 if (pObj) handleSearch(pObj);
               }}
               clickable
@@ -321,7 +346,129 @@ function VenueMastery() {
         </Box>
       </Paper>
 
-      {!loading && searched && stats.length === 0 && (
+      {!loading && !searched && (
+        <Box sx={{ mt: 2, mb: 4 }}>
+          <Typography
+            variant="overline"
+            color="text.secondary"
+            sx={{
+              fontWeight: 800,
+              letterSpacing: 1.5,
+              display: "block",
+              textAlign: "center",
+              mb: 2.5,
+            }}
+          >
+            Stadium Legends Spotlight (Click to Explore Venues)
+          </Typography>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, 1fr)",
+                md: "repeat(3, 1fr)",
+              },
+              gap: 2.5,
+            }}
+          >
+            {loadingRunKings || loadingWktKings
+              ? Array.from({ length: 6 }).map((_, idx) => (
+                <Skeleton
+                  key={idx}
+                  variant="rounded"
+                  height={130}
+                  sx={{ borderRadius: 3 }}
+                />
+              ))
+              : [
+                ...venueRunKings
+                  .slice(0, 3)
+                  .map((r) => ({ ...r, badge: "Runs at Venue", color: "#fb923c" })),
+                ...venueWktKings
+                  .slice(0, 3)
+                  .map((w) => ({ ...w, badge: "Wickets at Venue", color: "#a78bfa" })),
+              ].map((item, idx) => (
+                <Paper
+                  key={`${item.player?.id}-${idx}`}
+                  onMouseEnter={() => {
+                    if (item.player?.id) {
+                      queryClient.prefetchQuery({
+                        queryKey: ["venueMastery", item.player.id],
+                        queryFn: () =>
+                          apiClient.get(
+                            `/analytics/venue-mastery/${item.player.id}`,
+                          ),
+                        staleTime: 30 * 60 * 1000,
+                      });
+                    }
+                  }}
+                  onClick={() => {
+                    if (item.player?.id) {
+                      const pObj =
+                        players.find((p) => p.id === item.player.id) || {
+                          ...item.player,
+                          displayName: getPlayerDisplayName(item.player),
+                        };
+                      handleSearch(pObj);
+                    }
+                  }}
+                  sx={{
+                    p: 2.5,
+                    borderRadius: 3,
+                    cursor: item.player?.id ? "pointer" : "default",
+                    textAlign: "center",
+                    borderTop: `2px solid ${item.color}`,
+                    bgcolor: "rgba(17, 24, 39, 0.7)",
+                    transition: "transform 0.2s, border-color 0.2s",
+                    "&:hover": {
+                      transform: "translateY(-3px)",
+                      borderColor: item.color,
+                    },
+                  }}
+                >
+                  <Chip
+                    label={item.badge}
+                    size="small"
+                    sx={{
+                      mb: 1,
+                      fontWeight: 800,
+                      bgcolor: `${item.color}22`,
+                      color: item.color,
+                    }}
+                  />
+                  <Typography variant="h6" fontWeight={800}>
+                    {getPlayerDisplayName(item.player)}
+                  </Typography>
+                  <Typography
+                    variant="h5"
+                    fontWeight={900}
+                    sx={{ color: item.color, my: 0.5 }}
+                  >
+                    {item.value}
+                  </Typography>
+                  <Typography variant="caption" color="text.secondary">
+                    {item.context}
+                  </Typography>
+                </Paper>
+              ))}
+          </Box>
+        </Box>
+      )}
+
+      {!loading && isError && searched && (
+        <Box sx={{ py: 4, textAlign: "center" }}>
+          <EmptyState
+            title="Unable to Load Venue Stats"
+            description="Something went wrong while fetching venue mastery data."
+          />
+          <Button variant="contained" sx={{ mt: 2 }} onClick={() => refetch()}>
+            Retry
+          </Button>
+        </Box>
+      )}
+
+      {!loading && !isError && searched && stats.length === 0 && (
         <Paper
           elevation={0}
           sx={{
@@ -344,12 +491,12 @@ function VenueMastery() {
           </Typography>
           <Typography variant="body2" color="text.secondary" mb={3}>
             We couldn't find any historical match records at specific venues for{" "}
-            {player?.name || "this player"}.
+            {player?.displayName || player?.name || "this player"}.
           </Typography>
           <Button
             variant="outlined"
             onClick={() => {
-              setSearched(false);
+              setActivePlayerId(null);
               setPlayer(null);
             }}
           >
@@ -359,6 +506,7 @@ function VenueMastery() {
       )}
 
       {!loading &&
+        !isError &&
         stats.length > 0 &&
         (() => {
           const totalRuns = stats.reduce(

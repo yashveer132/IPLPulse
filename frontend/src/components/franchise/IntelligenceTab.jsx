@@ -23,6 +23,7 @@ import {
   useAuctionIntelligence,
 } from "../../hooks/useFranchise.js";
 import { CardSkeleton } from "../common/LoadingSkeleton.jsx";
+import { getPlayerDisplayName } from "../../utils/playerHelpers.js";
 
 const ConfidenceTooltip = ({ confidence, placement = "top" }) => {
   if (!confidence) return null;
@@ -127,10 +128,10 @@ const RoleRow = ({ title, players, color }) => {
                 fontSize: "0.8rem",
               }}
             >
-              {p.player.name.charAt(0)}
+              {getPlayerDisplayName(p.player).charAt(0)}
             </Avatar>
             <Typography variant="body2" fontWeight={800}>
-              {p.player.name}
+              {getPlayerDisplayName(p.player)}
             </Typography>
           </Box>
         ))}
@@ -334,10 +335,10 @@ export default function IntelligenceTab({ id, franchise }) {
                   border: "3px solid #fff",
                 }}
               >
-                {goat.player.name.charAt(0)}
+                {getPlayerDisplayName(goat.player).charAt(0)}
               </Avatar>
               <Typography variant="h6" fontWeight={900}>
-                {goat.player.name}
+                {getPlayerDisplayName(goat.player)}
               </Typography>
               <Typography
                 variant="caption"
@@ -476,7 +477,7 @@ export default function IntelligenceTab({ id, franchise }) {
                   </Box>
                   <Box sx={{ textAlign: "center" }}>
                     <Typography variant="h6" fontWeight={800}>
-                      {goat.player.name}
+                      {getPlayerDisplayName(goat.player)}
                     </Typography>
                     <Tooltip
                       title={`Longevity: ${goat.breakdown?.longevity} | Perf: ${goat.breakdown?.performance} | Peak: ${goat.breakdown?.peak} | Impact: ${goat.breakdown?.impact}`}
@@ -565,7 +566,7 @@ export default function IntelligenceTab({ id, franchise }) {
                   >
                     <Box>
                       <Typography variant="body1" fontWeight={800}>
-                        {p.player.name}
+                        {getPlayerDisplayName(p.player)}
                       </Typography>
                       <Typography
                         variant="caption"
@@ -650,7 +651,7 @@ export default function IntelligenceTab({ id, franchise }) {
                   >
                     <Box>
                       <Typography variant="body1" fontWeight={800}>
-                        {p.player.name}
+                        {getPlayerDisplayName(p.player)}
                       </Typography>
                       <Typography
                         variant="caption"

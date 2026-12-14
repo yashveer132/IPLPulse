@@ -30,14 +30,26 @@ export function getPlayerDisplayName(player) {
 
 export function deduplicatePlayers(players) {
   if (!Array.isArray(players)) return [];
-  const seen = new Set();
-  return players.filter((player) => {
-    if (!player) return false;
+  const bestByDisplay = new Map();
+  for (const player of players) {
+    if (!player) continue;
     const displayName = getPlayerDisplayName(player);
-    if (!displayName || seen.has(displayName)) {
-      return false;
+    if (!displayName) continue;
+    const existing = bestByDisplay.get(displayName);
+    if (!existing) {
+      bestByDisplay.set(displayName, player);
+      continue;
     }
-    seen.add(displayName);
-    return true;
-  });
+    const existingMatches = existing._count?.matchStats ?? 0;
+    const currentMatches = player._count?.matchStats ?? 0;
+    const existingAuctions = existing._count?.auctionEntries ?? 0;
+    const currentAuctions = player._count?.auctionEntries ?? 0;
+    if (
+      currentMatches > existingMatches ||
+      (currentMatches === existingMatches && currentAuctions > existingAuctions)
+    ) {
+      bestByDisplay.set(displayName, player);
+    }
+  }
+  return Array.from(bestByDisplay.values());
 }

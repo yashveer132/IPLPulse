@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   Box,
   Typography,
-  Grid,
   Paper,
   Container,
   Autocomplete,
@@ -10,18 +9,26 @@ import {
   CircularProgress,
   Chip,
   LinearProgress,
+  Tabs,
+  Tab,
+  Button,
+  Skeleton,
   useMediaQuery,
 } from "@mui/material";
 import { useTheme } from "@mui/material/styles";
-import LoadingCard from "../components/common/LoadingCard.jsx";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { useParams, useNavigate } from "react-router-dom";
 import { apiClient } from "../api/index.js";
-import { usePlayerPhoto } from "../hooks/usePlayerPhoto.js";
 import {
   getPlayerDisplayName,
   deduplicatePlayers,
 } from "../utils/playerHelpers.js";
+import PageHeader from "../components/common/PageHeader.jsx";
+import LoadingCard from "../components/common/LoadingCard.jsx";
+import EmptyState from "../components/common/EmptyState.jsx";
+import DataTable from "../components/common/DataTable.jsx";
+import PerformanceChart from "../components/charts/PerformanceChart.jsx";
 import {
   LineChart,
   Line,
@@ -31,16 +38,26 @@ import {
   ResponsiveContainer,
   ReferenceArea,
 } from "recharts";
-import PageHeader from "../components/common/PageHeader.jsx";
+
+const FEATURED_NAMES = [
+  "V Kohli",
+  "MS Dhoni",
+  "RG Sharma",
+  "JJ Bumrah",
+  "RA Jadeja",
+  "Rashid Khan",
+  "SP Narine",
+  "AB de Villiers",
+];
 
 const GlassCard = ({ children, sx = {}, ...props }) => (
   <Paper
     elevation={0}
     sx={{
-      p: { xs: 2, sm: 3, md: 4 },
+      p: { xs: 2, sm: 3, md: 3.5 },
       borderRadius: 4,
       border: "1px solid rgba(148, 163, 184, 0.08)",
-      bgcolor: "rgba(17, 24, 39, 0.6)",
+      bgcolor: "rgba(17, 24, 39, 0.65)",
       backdropFilter: "blur(20px)",
       transition: "all 0.3s cubic-bezier(0.4, 0, 0.2, 1)",
       display: "flex",
@@ -50,9 +67,8 @@ const GlassCard = ({ children, sx = {}, ...props }) => (
       width: "100%",
       boxSizing: "border-box",
       "&:hover": {
-        border: "1px solid rgba(148, 163, 184, 0.15)",
-        boxShadow: "0 8px 32px rgba(0,0,0,0.3)",
-        transform: "translateY(-2px)",
+        border: "1px solid rgba(148, 163, 184, 0.16)",
+        boxShadow: "0 8px 32px rgba(0,0,0,0.28)",
       },
       ...sx,
     }}
@@ -62,191 +78,290 @@ const GlassCard = ({ children, sx = {}, ...props }) => (
   </Paper>
 );
 
+const formatPrice = (price, isBase = false) => {
+  if (price === undefined || price === null) return "-";
+  const suffix = isBase ? " (Base)" : "";
+  if (price >= 100) {
+    const crValue = (price / 100).toFixed(2).replace(/\.?0+$/, "");
+    return `₹${crValue} Cr${suffix}`;
+  }
+  return `₹${price}L${suffix}`;
+};
+
+const safeSettled = (res) => (res.status === "fulfilled" ? res.value : null);
+
+async function fetchPlayer360(id) {
+  const results = await Promise.allSettled([
+    apiClient.get(`/players/${id}`),
+    apiClient.get(`/players/${id}/stats`),
+    apiClient.get(`/analytics/crazy-stats/${id}`),
+    apiClient.get(`/analytics/similar-players/${id}`),
+    apiClient.get(`/analytics/historical-rankings/${id}`),
+    apiClient.get(`/analytics/career-milestones/${id}`),
+    apiClient.get(`/analytics/impact-differential/${id}`),
+    apiClient.get(`/analytics/historical-rivalries/${id}`),
+    apiClient.get(`/analytics/career-records/${id}`),
+    apiClient.get(`/analytics/player-dna/${id}`),
+    apiClient.get(`/analytics/career-trajectory/${id}`),
+  ]);
+
+  const playerInfo = safeSettled(results[0]);
+  if (!playerInfo) {
+    throw new Error("Player not found");
+  }
+
+  return {
+    playerInfo,
+    seasonStats: safeSettled(results[1]) || [],
+    crazyStats: safeSettled(results[2]),
+    similarPlayers: safeSettled(results[3]),
+    hof: safeSettled(results[4]),
+    milestones: safeSettled(results[5]),
+    impact: safeSettled(results[6]),
+    rivalries: safeSettled(results[7]),
+    records: safeSettled(results[8]),
+    playerDna: safeSettled(results[9]),
+    trajectory: safeSettled(results[10]),
+  };
+}
+
 export default function PlayerIntelligence() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const queryClient = useQueryClient();
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("sm"));
-  const [players, setPlayers] = useState([]);
+  const [activeTab, setActiveTab] = useState(0);
+  const [dropdownLimit, setDropdownLimit] = useState(60);
 
-  const [playerInfo, setPlayerInfo] = useState(null);
-  const [similarPlayers, setSimilarPlayers] = useState(null);
-  const [hof, setHof] = useState(null);
-  const [legacy, setLegacy] = useState(null);
-  const [milestones, setMilestones] = useState(null);
-  const [impact, setImpact] = useState(null);
-  const [rivalries, setRivalries] = useState(null);
-  const [records, setRecords] = useState(null);
-  const [playerDna, setPlayerDna] = useState(null);
-  const [trajectory, setTrajectory] = useState(null);
-  const [loading, setLoading] = useState(false);
+  const { data: players = [], isLoading: loadingPlayers } = useQuery({
+    queryKey: ["players", "directory"],
+    queryFn: async () => {
+      const res = await apiClient.get("/players?limit=3000");
+      const uniquePlayers = deduplicatePlayers(res.players || []);
+      return uniquePlayers.map((p) => ({
+        ...p,
+        displayName: getPlayerDisplayName(p),
+      }));
+    },
+    staleTime: 60 * 60 * 1000,
+  });
 
-  useEffect(() => {
-    apiClient
-      .get("/players?limit=3000")
-      .then((res) => {
-        const rawPlayers = res.players || [];
-        const seen = new Set();
-        const processed = [];
-        for (let i = 0; i < rawPlayers.length; i++) {
-          const p = rawPlayers[i];
-          if (!p) continue;
-          const disp = getPlayerDisplayName(p);
-          if (!disp || seen.has(disp)) continue;
-          seen.add(disp);
-          processed.push({
-            ...p,
-            displayName: disp,
-          });
-        }
-        setPlayers(processed);
-      })
-      .catch(console.error);
-  }, []);
+  const featuredPlayers = useMemo(() => {
+    if (!players.length) return [];
+    const matched = [];
+    FEATURED_NAMES.forEach((target) => {
+      const found = players.find(
+        (p) =>
+          p.name?.toLowerCase() === target.toLowerCase() ||
+          p.displayName?.toLowerCase() === target.toLowerCase(),
+      );
+      if (found) matched.push(found);
+    });
+    if (matched.length >= 4) return matched;
+    return players.slice(0, 8);
+  }, [players]);
 
-  useEffect(() => {
-    if (id) {
-      setLoading(true);
-      Promise.all([
-        apiClient.get(`/players/${id}`),
-        apiClient.get(`/analytics/similar-players/${id}`),
-        apiClient.get(`/analytics/historical-rankings/${id}`),
-        apiClient.get(`/analytics/legacy-score/${id}`),
-        apiClient.get(`/analytics/career-milestones/${id}`),
-        apiClient.get(`/analytics/impact-differential/${id}`),
-        apiClient.get(`/analytics/historical-rivalries/${id}`),
-        apiClient.get(`/analytics/career-records/${id}`),
-        apiClient.get(`/analytics/player-dna/${id}`),
-        apiClient.get(`/analytics/career-trajectory/${id}`),
-      ])
-        .then(
-          ([
-            infoRes,
-            simRes,
-            hofRes,
-            legRes,
-            mileRes,
-            impRes,
-            rivRes,
-            recRes,
-            dnaRes,
-            trajRes,
-          ]) => {
-            setPlayerInfo(infoRes);
-            setSimilarPlayers(simRes);
-            setHof(hofRes);
-            setLegacy(legRes);
-            setMilestones(mileRes);
-            setImpact(impRes);
-            setRivalries(rivRes);
-            setRecords(recRes);
-            setPlayerDna(dnaRes);
-            setTrajectory(trajRes);
-            setLoading(false);
+  const {
+    data: profileData,
+    isLoading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["player360", id],
+    queryFn: () => fetchPlayer360(id),
+    enabled: Boolean(id),
+    staleTime: 30 * 60 * 1000,
+  });
+
+  const prefetchPlayer = (playerId) => {
+    if (!playerId || playerId === id) return;
+    queryClient.prefetchQuery({
+      queryKey: ["player360", playerId],
+      queryFn: () => fetchPlayer360(playerId),
+      staleTime: 30 * 60 * 1000,
+    });
+  };
+
+  const renderSearchBox = (label = "Search Player (e.g., Virat Kohli)") => (
+    <Autocomplete
+      options={players}
+      getOptionLabel={(option) => option.displayName || option.name || ""}
+      filterOptions={(options, state) => {
+        const query = (state.inputValue || "").trim().toLowerCase();
+        if (!query) return options.slice(0, dropdownLimit);
+        return options.filter((option) =>
+          (option?.displayName || option?.name || "")
+            .toLowerCase()
+            .includes(query),
+        );
+      }}
+      onClose={() => setDropdownLimit(60)}
+      slotProps={{
+        listbox: {
+          onScroll: (event) => {
+            const listboxNode = event.currentTarget;
+            if (
+              listboxNode.scrollTop + listboxNode.clientHeight >=
+              listboxNode.scrollHeight - 40
+            ) {
+              setDropdownLimit((prev) =>
+                prev < players.length ? Math.min(players.length, prev + 60) : prev,
+              );
+            }
           },
-        )
-        .catch((err) => {
-          console.error(err);
-          setLoading(false);
-        });
-    }
-  }, [id]);
+        },
+      }}
+      onChange={(_, newValue) => {
+        if (newValue) {
+          setActiveTab(0);
+          navigate(`/analytics/player-intelligence/${newValue.id}`);
+        }
+      }}
+      renderInput={(params) => (
+        <TextField
+          {...params}
+          label={label}
+          variant="outlined"
+          slotProps={{
+            ...params.slotProps,
+            input: {
+              ...params.slotProps?.input,
+              sx: { borderRadius: 3, bgcolor: "background.paper" },
+            },
+          }}
+        />
+      )}
+    />
+  );
 
   if (!id) {
     return (
-      <Container
-        maxWidth="md"
-        sx={{ mt: { xs: 0.5, sm: 1, md: 2 }, textAlign: "center" }}
-      >
+      <Container maxWidth="lg" sx={{ py: { xs: 2, md: 3 } }}>
         <PageHeader
-          title="Player Intelligence Hub"
-          subtitle="Search for any player to generate their stats profile."
+          title="Player 360° Intelligence Hub"
+          subtitle="Search any IPL player or pick a legend below for career statistics, phase splits, season logs, auction history, and head-to-head matchups"
         />
-        <Autocomplete
-          options={players}
-          getOptionLabel={(option) => option.displayName || option.name}
-          filterOptions={(options, state) => {
-            const query = (state.inputValue || "").trim().toLowerCase();
-            if (!query) return options;
-            return options.filter((option) => {
-              if (!option) return false;
-              const displayName = (
-                option.displayName ||
-                option.name ||
-                ""
-              ).toLowerCase();
-              return displayName.includes(query);
-            });
-          }}
-          onChange={(event, newValue) => {
-            if (newValue)
-              navigate(`/analytics/player-intelligence/${newValue.id}`);
-          }}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label="Search Player (e.g., Virat Kohli)"
-              variant="outlined"
-              autoFocus
-            />
-          )}
-        />
+
+        <Box sx={{ maxWidth: 600, mx: "auto", mb: 5 }}>
+          {renderSearchBox("Search 1,400+ IPL players...")}
+        </Box>
+
+        <Box sx={{ mb: 4 }}>
+          <Typography
+            variant="overline"
+            color="text.secondary"
+            sx={{
+              fontWeight: 800,
+              letterSpacing: 1.5,
+              display: "block",
+              textAlign: "center",
+              mb: 2.5,
+            }}
+          >
+            Featured IPL Players
+          </Typography>
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, 1fr)",
+                md: "repeat(4, 1fr)",
+              },
+              gap: 2.5,
+            }}
+          >
+            {loadingPlayers
+              ? Array.from({ length: 8 }).map((_, idx) => (
+                <Skeleton
+                  key={idx}
+                  variant="rounded"
+                  height={138}
+                  sx={{ borderRadius: 4 }}
+                />
+              ))
+              : featuredPlayers.map((p) => (
+                <GlassCard
+                  key={p.id}
+                  onMouseEnter={() => prefetchPlayer(p.id)}
+                  onClick={() => {
+                    setActiveTab(0);
+                    navigate(`/analytics/player-intelligence/${p.id}`);
+                  }}
+                  sx={{
+                    p: 2.5,
+                    cursor: "pointer",
+                    borderTop: "2px solid #6366f1",
+                    "&:hover": {
+                      transform: "translateY(-4px)",
+                      borderColor: "#818cf8",
+                      boxShadow: "0 10px 28px rgba(99, 102, 241, 0.2)",
+                    },
+                  }}
+                >
+                  <Chip
+                    label={p.role || "Player"}
+                    size="small"
+                    sx={{
+                      mb: 1.25,
+                      fontWeight: 700,
+                      fontSize: "0.7rem",
+                      bgcolor: "rgba(99, 102, 241, 0.14)",
+                      color: "#a5b4fc",
+                    }}
+                  />
+                  <Typography
+                    variant="h6"
+                    fontWeight={800}
+                    noWrap
+                    sx={{ width: "100%" }}
+                  >
+                    {p.displayName || p.name}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    sx={{ mb: 1.5 }}
+                  >
+                    {p.nationality || "India"}
+                  </Typography>
+                  <Typography
+                    variant="caption"
+                    color="primary.main"
+                    fontWeight={700}
+                  >
+                    Open 360° Profile →
+                  </Typography>
+                </GlassCard>
+              ))}
+          </Box>
+        </Box>
       </Container>
     );
   }
 
-  if (loading || !playerInfo || !hof || !trajectory) {
-    const searchedPlayer = id ? players.find((p) => p.id === id) : null;
+  if (isLoading) {
+    const searchedPlayer = players.find((p) => p.id === id);
     const searchedName = searchedPlayer
       ? searchedPlayer.displayName || searchedPlayer.name
       : "";
-
     return (
-      <Container maxWidth="xl" sx={{ pt: 0, pb: { xs: 2, md: 4 } }}>
-        <Box sx={{ mb: { xs: 1, sm: 2 } }}>
-          <PageHeader
-            title="Player Intelligence Profile"
-            subtitle="Detailed stats overview and phase breakdown"
-          />
+      <Container maxWidth="xl" sx={{ py: 2 }}>
+        <PageHeader
+          title="Player 360° Intelligence"
+          subtitle="Loading career statistics, phase splits, auction history, and matchups"
+        />
+        <Box sx={{ maxWidth: 600, mx: "auto", mb: 3 }}>
+          {renderSearchBox()}
         </Box>
-
-        <Box sx={{ mb: { xs: 1.5, md: 2 } }}>
-          <Autocomplete
-            options={players}
-            getOptionLabel={(option) => option.displayName || option.name}
-            filterOptions={(options, state) => {
-              const query = (state.inputValue || "").trim().toLowerCase();
-              if (!query) return options;
-              return options.filter((option) => {
-                if (!option) return false;
-                const displayName = (
-                  option.displayName ||
-                  option.name ||
-                  ""
-                ).toLowerCase();
-                return displayName.includes(query);
-              });
-            }}
-            onChange={(event, newValue) => {
-              if (newValue)
-                navigate(`/analytics/player-intelligence/${newValue.id}`);
-            }}
-            renderInput={(params) => (
-              <TextField
-                {...params}
-                label="Search Player (e.g., MS Dhoni)"
-                variant="outlined"
-              />
-            )}
-          />
-        </Box>
-
         <LoadingCard
           title="Player Intelligence"
           message={
             searchedName
-              ? `Synthesizing stats, value modeling, and career trajectories for ${searchedName}...`
-              : "Synthesizing player stats, value modeling, and career trajectories..."
+              ? `Loading complete 360° profile for ${searchedName}...`
+              : "Loading complete 360° player intelligence..."
           }
           minHeight="50vh"
         />
@@ -254,915 +369,996 @@ export default function PlayerIntelligence() {
     );
   }
 
+  if (isError || !profileData?.playerInfo) {
+    return (
+      <Container maxWidth="md" sx={{ py: 4 }}>
+        <EmptyState
+          title="Unable to Load Player Profile"
+          description="This player record could not be loaded right now. Try retrying or searching for another player."
+        />
+        <Box sx={{ display: "flex", justifyContent: "center", gap: 2, mt: 3 }}>
+          <Button variant="contained" onClick={() => refetch()}>
+            Retry
+          </Button>
+          <Button
+            variant="outlined"
+            onClick={() => navigate("/analytics/player-intelligence")}
+          >
+            Back to Player Hub
+          </Button>
+        </Box>
+      </Container>
+    );
+  }
+
+  const {
+    playerInfo,
+    seasonStats,
+    crazyStats,
+    similarPlayers,
+    hof,
+    milestones,
+    impact,
+    rivalries,
+    records,
+    playerDna,
+    trajectory,
+  } = profileData;
+
+  const isBowler = playerInfo.role?.includes("Bowl");
+  const seasonsArr = trajectory?.seasons || [];
+
+  const sortedSeasons = [...seasonStats].sort((a, b) => a.season - b.season);
+  const seasonYears = sortedSeasons.map((s) => s.season);
+  const debutYear = seasonYears.length > 0 ? seasonYears[0] : null;
+  const latestYear =
+    seasonYears.length > 0 ? seasonYears[seasonYears.length - 1] : null;
+  const uniqueTeams = Array.from(
+    new Set(sortedSeasons.map((s) => s.team).filter(Boolean)),
+  );
+
+  const franchiseStints = [];
+  sortedSeasons.forEach((s) => {
+    if (!s.team) return;
+    const last = franchiseStints[franchiseStints.length - 1];
+    if (last && last.team === s.team) {
+      last.end = s.season;
+      last.seasons += 1;
+      last.runs += s.totalRuns || 0;
+      last.wickets += s.totalWickets || 0;
+    } else {
+      franchiseStints.push({
+        team: s.team,
+        start: s.season,
+        end: s.season,
+        seasons: 1,
+        runs: s.totalRuns || 0,
+        wickets: s.totalWickets || 0,
+      });
+    }
+  });
+
   const derivedRole =
-    trajectory.seasons.reduce((sum, s) => sum + s.runs, 0) >
-      trajectory.seasons.reduce((sum, s) => sum + s.wickets, 0) * 20
+    seasonsArr.reduce((sum, s) => sum + s.runs, 0) >
+      seasonsArr.reduce((sum, s) => sum + s.wickets, 0) * 20
       ? "Batter"
       : "Bowler";
 
-  const generateNarrative = () => {
-    const debut =
-      trajectory.seasons.length > 0 ? trajectory.seasons[0].season : 2008;
-    const rankStr =
-      hof.hallOfFame.rank === 1
-        ? "the most prolific player"
-        : `one of the elite ${derivedRole}s`;
-
-    let text = `${playerInfo.name} debuted in ${debut} and evolved into ${rankStr} in IPL history. `;
-    if (trajectory.primeEra) {
-      text += `His prime arrived between ${trajectory.primeEra} where he produced the highest-impact performances of his career. `;
-    }
-    if (hof.hallOfFame.rank <= 10) {
-      text += `His exceptional longevity and consistency place him #${hof.hallOfFame.rank} in the All-Time Hall of Fame.`;
-    } else {
-      text += `He currently sits in the ${hof.allTimeRunPercentile}th percentile of historical IPL talent.`;
-    }
-    return text;
-  };
-
-  const badges = [];
-  if (hof.hallOfFame.rank <= 10)
-    badges.push(`👑 Hall of Fame #${hof.hallOfFame.rank}`);
-  if (playerDna?.playstyle === "Pure Aggressor")
-    badges.push("💀 Powerplay Destroyer");
-  if (playerDna?.playstyle === "Anchor + Aggressor")
-    badges.push("🏃 Chase Master");
-  if (hof.contextRankings?.strikeRatePercentile > 90)
-    badges.push("🔥 Strike Rate Elite");
-  if (hof.contextRankings?.averagePercentile > 90)
-    badges.push("🎯 Consistency King");
-  if (derivedRole === "Bowler" && playerDna?.phaseImpacts?.deathOvers > 8)
-    badges.push("🎯 Death Specialist");
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 },
-  };
-
   let primeDetails = null;
-  if (trajectory.primeEra) {
+  if (trajectory?.primeEra && seasonsArr.length > 0) {
     const [start, end] = trajectory.primeEra.split("-");
-    const primeSeasons = trajectory.seasons.filter(
-      (s) => s.season >= parseInt(start) && s.season <= parseInt(end),
+    const primeSeasons = seasonsArr.filter(
+      (s) => s.season >= parseInt(start, 10) && s.season <= parseInt(end, 10),
     );
-    const isBlockBatter = derivedRole === "Batter";
-    primeDetails = {
-      start,
-      end,
-      metric1: isBlockBatter
-        ? primeSeasons.reduce((sum, s) => sum + s.runs, 0)
-        : primeSeasons.reduce((sum, s) => sum + s.wickets, 0),
-      label1: isBlockBatter ? "Runs" : "Wickets",
-      metric2: isBlockBatter
-        ? (
-          primeSeasons.reduce((sum, s) => sum + s.average, 0) /
-          primeSeasons.length
-        ).toFixed(1)
-        : (
-          primeSeasons.reduce((sum, s) => sum + s.economy, 0) /
-          primeSeasons.length
-        ).toFixed(1),
-      label2: isBlockBatter ? "Average" : "Economy",
-      metric3: isBlockBatter
-        ? (
-          primeSeasons.reduce((sum, s) => sum + s.strikeRate, 0) /
-          primeSeasons.length
-        ).toFixed(1)
-        : (
-          primeSeasons.reduce((sum, s) => sum + s.bowlingAvg, 0) /
-          primeSeasons.length
-        ).toFixed(1),
-      label3: isBlockBatter ? "Strike Rate" : "Bowling Avg",
-    };
+    if (primeSeasons.length > 0) {
+      const isBlockBatter = derivedRole === "Batter";
+      primeDetails = {
+        start,
+        end,
+        metric1: isBlockBatter
+          ? primeSeasons.reduce((sum, s) => sum + s.runs, 0)
+          : primeSeasons.reduce((sum, s) => sum + s.wickets, 0),
+        label1: isBlockBatter ? "Runs" : "Wickets",
+        metric2: isBlockBatter
+          ? (
+            primeSeasons.reduce((sum, s) => sum + s.average, 0) /
+            primeSeasons.length
+          ).toFixed(1)
+          : (
+            primeSeasons.reduce((sum, s) => sum + s.economy, 0) /
+            primeSeasons.length
+          ).toFixed(1),
+        label2: isBlockBatter ? "Average" : "Economy",
+        metric3: isBlockBatter
+          ? (
+            primeSeasons.reduce((sum, s) => sum + s.strikeRate, 0) /
+            primeSeasons.length
+          ).toFixed(1)
+          : (
+            primeSeasons.reduce((sum, s) => sum + s.bowlingAvg, 0) /
+            primeSeasons.length
+          ).toFixed(1),
+        label3: isBlockBatter ? "Strike Rate" : "Bowling Avg",
+      };
+    }
   }
 
-  const recordsHeld = [];
-  if (hof.allTimeRunRank === 1) recordsHeld.push("Most Runs in IPL History");
-  if (hof.allTimeWktRank === 1) recordsHeld.push("Most Wickets in IPL History");
-  if (hof.contextRankings?.centuriesRank === 1)
-    recordsHeld.push("Most Centuries in IPL History");
-  if (hof.contextRankings?.fiftiesRank === 1)
-    recordsHeld.push("Most 50+ Scores");
-  if (legacy?.valueScore > 200)
-    recordsHeld.push("Most Valuable Player (All-Time)");
+  const auctionEntries = [...(playerInfo.auctionEntries || [])].sort(
+    (a, b) => b.season - a.season,
+  );
+  const soldAuctionEntries = auctionEntries.filter((e) => (e.soldPrice || 0) > 0);
+  const totalAuctionEarnings = soldAuctionEntries.reduce(
+    (sum, e) => sum + (e.soldPrice || 0),
+    0,
+  );
+  const highestAuctionPrice = soldAuctionEntries.reduce(
+    (max, e) => Math.max(max, e.soldPrice || 0),
+    0,
+  );
+
+  const historyColumns = [
+    { id: "season", label: "Season", align: "center" },
+    {
+      id: "team",
+      label: "Team",
+      align: "center",
+      render: (_, row) => row.franchise?.name || "Unsold",
+    },
+    {
+      id: "status",
+      label: "Status",
+      align: "center",
+      render: (_, row) => (row.isRetained ? "Retained" : row.status || "-"),
+    },
+    {
+      id: "price",
+      label: "Price",
+      align: "center",
+      render: (_, row) =>
+        row.soldPrice
+          ? formatPrice(row.soldPrice)
+          : formatPrice(row.basePrice, true),
+    },
+  ];
+
+  const statsColumns = [
+    { id: "season", label: "Season", align: "center" },
+    { id: "team", label: "Team", align: "center" },
+    { id: "matches", label: "Mat", align: "center" },
+    { id: "innings", label: "Inn", align: "center" },
+    { id: "totalRuns", label: "Runs", align: "center" },
+    { id: "highestScore", label: "HS", align: "center" },
+    { id: "average", label: "Avg", align: "center" },
+    { id: "strikeRate", label: "SR", align: "center" },
+    { id: "fifties", label: "50s", align: "center" },
+    { id: "hundreds", label: "100s", align: "center" },
+    { id: "totalWickets", label: "Wkts", align: "center" },
+    { id: "economyRate", label: "Econ", align: "center" },
+    { id: "bestBowling", label: "BBI", align: "center" },
+    { id: "performanceScore", label: "Perf Score", align: "center" },
+  ];
+
+  const careerHighlights = [
+    {
+      label: "Highest Score",
+      value: playerInfo.career?.highestScore || "-",
+      color: "primary.main",
+    },
+    {
+      label: "Batting Avg",
+      value:
+        playerInfo.career?.average != null
+          ? Number(playerInfo.career.average).toFixed(2)
+          : hof?.contextRankings?.careerAverage ?? "-",
+      color: "#38bdf8",
+    },
+    {
+      label: "Strike Rate",
+      value:
+        playerInfo.career?.strikeRate != null
+          ? Number(playerInfo.career.strikeRate).toFixed(1)
+          : hof?.contextRankings?.careerStrikeRate ?? "-",
+      color: "#fbbf24",
+    },
+    {
+      label: "50s / 100s",
+      value: `${playerInfo.career?.totalFifties || 0} / ${playerInfo.career?.totalHundreds || 0}`,
+      color: "secondary.main",
+    },
+    {
+      label: "Boundaries (4s/6s)",
+      value: `${playerInfo.career?.totalFours || 0} / ${playerInfo.career?.totalSixes || 0}`,
+      color: "warning.main",
+    },
+    {
+      label: "Best Bowling",
+      value: playerInfo.career?.bestBowling || "-",
+      color: "success.main",
+    },
+    {
+      label: "Bowling Econ",
+      value:
+        playerInfo.career?.economyRate != null &&
+          Number(playerInfo.career.economyRate) > 0
+          ? Number(playerInfo.career.economyRate).toFixed(2)
+          : "-",
+      color: "#a78bfa",
+    },
+    {
+      label: "Catches / Stumpings",
+      value: `${playerInfo.career?.totalCatches || 0} / ${playerInfo.career?.totalStumpings || 0}`,
+      color: "info.main",
+    },
+    {
+      label: "Run Outs",
+      value: playerInfo.career?.totalRunOuts || 0,
+      color: "#2dd4bf",
+    },
+    {
+      label: "Player of Match",
+      value: playerInfo.career?.totalPom || 0,
+      color: "error.main",
+    },
+  ];
 
   return (
-    <Container maxWidth="xl" sx={{ pt: 0, pb: { xs: 2, md: 4 } }}>
-      <Box sx={{ mb: { xs: 1, sm: 2 } }}>
+    <Container maxWidth="xl" sx={{ pt: 0, pb: { xs: 3, md: 5 } }}>
+      <Box sx={{ mb: 2 }}>
         <PageHeader
-          title="Player Intelligence Profile"
-          subtitle={`Detailed stats overview and phase breakdown for ${playerInfo.name}`}
+          title="Player 360° Intelligence"
+          subtitle={`Verified IPL statistics, phase breakdowns, franchise stints, auction history, and matchups for ${getPlayerDisplayName(playerInfo)}`}
         />
       </Box>
 
-      <Box sx={{ mb: { xs: 1.5, md: 2 } }}>
-        <Autocomplete
-          options={players}
-          getOptionLabel={(option) => option.displayName || option.name}
-          filterOptions={(options, state) => {
-            const query = (state.inputValue || "").trim().toLowerCase();
-            if (!query) return options;
-            return options.filter((option) => {
-              if (!option) return false;
-              const displayName = (
-                option.displayName ||
-                option.name ||
-                ""
-              ).toLowerCase();
-              return displayName.includes(query);
-            });
-          }}
-          onChange={(event, newValue) => {
-            if (newValue)
-              navigate(`/analytics/player-intelligence/${newValue.id}`);
-          }}
-          renderInput={(params) => (
-            <TextField
-              {...params}
-              label="Search Player (e.g., MS Dhoni)"
-              variant="outlined"
-            />
-          )}
-        />
+      <Box sx={{ maxWidth: 560, mx: "auto", mb: 3 }}>
+        {renderSearchBox("Switch player...")}
       </Box>
 
-      <Box
-        sx={{ display: "flex", flexDirection: "column", gap: { xs: 3, md: 4 } }}
+      <GlassCard
+        component={motion.div}
+        initial={{ opacity: 0, y: 12 }}
+        animate={{ opacity: 1, y: 0 }}
+        sx={{
+          mb: 3,
+          background:
+            "linear-gradient(135deg, rgba(99, 102, 241, 0.09) 0%, rgba(17, 24, 39, 0.92) 100%)",
+          borderLeft: "4px solid #6366f1",
+          p: { xs: 2.5, md: 4 },
+        }}
       >
         <Box
-          component={motion.div}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-          sx={{ width: "100%" }}
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            gap: 1.5,
+            mb: 2,
+            flexWrap: "wrap",
+          }}
         >
-          <GlassCard
+          <Chip
+            label={playerInfo.role || derivedRole}
+            color="primary"
+            sx={{ fontWeight: 800 }}
+          />
+          {playerInfo.nationality && (
+            <Chip
+              label={playerInfo.nationality}
+              variant="outlined"
+              sx={{ fontWeight: 700 }}
+            />
+          )}
+          {debutYear && latestYear && (
+            <Chip
+              label={
+                debutYear === latestYear
+                  ? `IPL ${debutYear}`
+                  : `${debutYear} – ${latestYear}`
+              }
+              variant="outlined"
+              sx={{ fontWeight: 700, borderColor: "rgba(56, 189, 248, 0.4)", color: "#38bdf8" }}
+            />
+          )}
+        </Box>
+
+        <Typography
+          variant="h3"
+          fontWeight={900}
+          sx={{
+            mb: 1.5,
+            fontSize: { xs: "1.9rem", sm: "2.5rem", md: "3rem" },
+            background: "linear-gradient(90deg, #ffffff 0%, #cbd5e1 100%)",
+            WebkitBackgroundClip: "text",
+            WebkitTextFillColor: "transparent",
+          }}
+        >
+          {getPlayerDisplayName(playerInfo)}
+        </Typography>
+
+        {uniqueTeams.length > 0 && (
+          <Box
             sx={{
-              background:
-                "linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(17, 24, 39, 0.9) 100%)",
-              borderLeft: "4px solid #6366f1",
-              p: { xs: 4, md: 6 },
+              display: "flex",
+              justifyContent: "center",
+              alignItems: "center",
+              gap: 1.25,
+              mb: 3,
+              flexWrap: "wrap",
             }}
           >
-            <Box
-              display="flex"
-              justifyContent="center"
-              gap={1.5}
-              rowGap={1.5}
-              mb={2}
-              flexWrap="wrap"
-            >
+            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+              Franchises:
+            </Typography>
+            {uniqueTeams.map((t) => (
               <Chip
-                label={derivedRole}
-                color="primary"
-                sx={{ fontWeight: 800, fontSize: "0.85rem" }}
-              />
-              <Chip
-                label={`All-Time Rank: #${hof.hallOfFame.rank}`}
+                key={t}
+                label={t}
+                size="small"
+                clickable
+                onClick={() => navigate(`/franchises/${t}`)}
                 sx={{
-                  bgcolor: "white",
-                  color: "black",
-                  fontWeight: 950,
-                  fontSize: "0.85rem",
+                  fontWeight: 800,
+                  bgcolor: "rgba(255,255,255,0.06)",
+                  "&:hover": { bgcolor: "rgba(99,102,241,0.22)" },
                 }}
               />
-            </Box>
-
-            <Typography
-              variant="h3"
-              fontWeight={900}
-              mb={2}
-              sx={{
-                letterSpacing: "-0.02em",
-                textAlign: "center",
-                background: "linear-gradient(90deg, #ffffff 0%, #cbd5e1 100%)",
-                WebkitBackgroundClip: "text",
-                WebkitTextFillColor: "transparent",
-                fontSize: { xs: "2rem", sm: "2.5rem", md: "3rem" },
-              }}
-            >
-              {playerInfo.name}
-            </Typography>
-
-            <Box
-              display="flex"
-              justifyContent="center"
-              gap={1.5}
-              rowGap={1.5}
-              mb={3}
-              flexWrap="wrap"
-            >
-              {badges.map((b, i) => (
-                <Chip
-                  key={i}
-                  label={b}
-                  size="small"
-                  sx={{
-                    bgcolor: "rgba(99, 102, 241, 0.15)",
-                    color: "#a5b4fc",
-                    border: "1px solid rgba(99, 102, 241, 0.2)",
-                    fontWeight: 800,
-                  }}
-                />
-              ))}
-            </Box>
-          </GlassCard>
-        </Box>
+            ))}
+          </Box>
+        )}
 
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: primeDetails
-              ? { xs: "1fr", md: "1fr 2fr" }
-              : "1fr",
-            gap: 4,
+            gridTemplateColumns: {
+              xs: "repeat(2, 1fr)",
+              sm: "repeat(4, 1fr)",
+            },
+            gap: 2,
             width: "100%",
+            maxWidth: 820,
           }}
         >
-          {primeDetails && (
-            <Box
-              component={motion.div}
-              initial="hidden"
-              animate="visible"
-              variants={itemVariants}
-              transition={{ duration: 0.5, delay: 0.1 }}
-              style={{ height: "100%" }}
+          {[
+            {
+              label: "Matches Played",
+              value: playerInfo.career?.totalMatches || 0,
+              color: "#38bdf8",
+            },
+            {
+              label: "Career Runs",
+              value: (playerInfo.career?.totalRuns || 0).toLocaleString(),
+              color: "#fb923c",
+            },
+            {
+              label: "Career Wickets",
+              value: playerInfo.career?.totalWickets || 0,
+              color: "#34d399",
+            },
+            {
+              label: "Seasons Played",
+              value: seasonStats.length || seasonsArr.length || 0,
+              color: "#c084fc",
+            },
+          ].map((kpi) => (
+            <Paper
+              key={kpi.label}
+              sx={{
+                p: 1.75,
+                borderRadius: 3,
+                bgcolor: "rgba(255,255,255,0.03)",
+                border: "1px solid rgba(255,255,255,0.06)",
+              }}
             >
-              <GlassCard
+              <Typography
+                variant="caption"
+                color="text.secondary"
+                fontWeight={700}
+                textTransform="uppercase"
+              >
+                {kpi.label}
+              </Typography>
+              <Typography
+                variant="h4"
+                fontWeight={900}
+                sx={{ color: kpi.color }}
+              >
+                {kpi.value}
+              </Typography>
+            </Paper>
+          ))}
+        </Box>
+      </GlassCard>
+
+      <Paper sx={{ mb: 4, borderRadius: 3, overflow: "hidden", width: "100%" }}>
+        <Tabs
+          value={activeTab}
+          onChange={(_, val) => setActiveTab(val)}
+          variant={isMobile ? "scrollable" : "fullWidth"}
+          scrollButtons="auto"
+          allowScrollButtonsMobile
+          sx={{
+            "& .MuiTab-root": { fontWeight: 700, py: 1.75 },
+          }}
+        >
+          <Tab label="📊 Overview & Phase DNA" />
+          <Tab label="📈 Trajectory & Seasons" />
+          <Tab label="💰 Auctions & Impact" />
+          <Tab label="⚔️ Rivalries, Milestones & Twins" />
+        </Tabs>
+      </Paper>
+
+      {activeTab === 0 && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          <Box>
+            <Typography
+              variant="h6"
+              fontWeight={800}
+              sx={{ mb: 2, textAlign: "center" }}
+            >
+              Complete Career Statistics
+            </Typography>
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "repeat(2, 1fr)",
+                  sm: "repeat(3, 1fr)",
+                  md: "repeat(5, 1fr)",
+                },
+                gap: 2,
+              }}
+            >
+              {careerHighlights.map((item) => (
+                <GlassCard key={item.label} sx={{ p: 2 }}>
+                  <Typography
+                    variant="caption"
+                    color="text.secondary"
+                    fontWeight={700}
+                    sx={{ mb: 0.5 }}
+                  >
+                    {item.label}
+                  </Typography>
+                  <Typography variant="h5" fontWeight={900} color={item.color}>
+                    {item.value}
+                  </Typography>
+                </GlassCard>
+              ))}
+            </Box>
+          </Box>
+
+          {crazyStats && (
+            <Box>
+              <Typography
+                variant="h6"
+                fontWeight={800}
+                sx={{ mb: 2, textAlign: "center" }}
+              >
+                Phase & Pressure Splits
+              </Typography>
+              <Box
                 sx={{
-                  height: "100%",
-                  justifyContent: "space-between",
-                  background:
-                    "linear-gradient(135deg, rgba(99, 102, 241, 0.12) 0%, rgba(17, 24, 39, 0.9) 100%)",
-                  borderLeft: "4px solid #6366f1",
-                  p: 4,
+                  display: "grid",
+                  gridTemplateColumns: {
+                    xs: "repeat(2, 1fr)",
+                    sm: "repeat(3, 1fr)",
+                    md: "repeat(6, 1fr)",
+                  },
+                  gap: 2,
                 }}
               >
-                <Box sx={{ width: "100%" }}>
-                  <Typography
-                    variant="overline"
-                    sx={{
-                      fontWeight: 800,
-                      letterSpacing: 1.5,
-                      color: "#818cf8",
-                      display: "block",
-                      mb: 1,
-                    }}
-                  >
-                    PRIME ERA
+                <GlassCard sx={{ p: 2 }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    Powerplay Runs (1-6)
                   </Typography>
-                  <Typography
-                    variant="h3"
-                    fontWeight={900}
-                    mb={1}
-                    color="white"
-                  >
-                    {primeDetails.start}–{primeDetails.end}
+                  <Typography variant="h5" fontWeight={900} color="#38bdf8">
+                    {crazyStats.powerplayRunsScored ?? 0}
                   </Typography>
-                  <Typography
-                    variant="body2"
-                    sx={{ color: "text.secondary", mb: 4 }}
-                  >
-                    Highest 3-year peak in career
+                </GlassCard>
+                <GlassCard sx={{ p: 2 }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    Death Overs Runs (16-20)
                   </Typography>
-                </Box>
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", md: "repeat(3, 1fr)" },
-                    gap: 2,
-                    width: "100%",
-                    mt: "auto",
-                  }}
-                >
-                  <Box>
-                    <Typography variant="h4" fontWeight={900} color="#f59e0b">
-                      {primeDetails.metric1}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      sx={{ color: "text.secondary", fontWeight: 800 }}
-                    >
-                      {primeDetails.label1}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="h4" fontWeight={900} color="#10b981">
-                      {primeDetails.metric2}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      sx={{ color: "text.secondary", fontWeight: 800 }}
-                    >
-                      {primeDetails.label2}
-                    </Typography>
-                  </Box>
-                  <Box>
-                    <Typography variant="h4" fontWeight={900} color="#0ea5e9">
-                      {primeDetails.metric3}
-                    </Typography>
-                    <Typography
-                      variant="caption"
-                      sx={{ color: "text.secondary", fontWeight: 800 }}
-                    >
-                      {primeDetails.label3}
-                    </Typography>
-                  </Box>
-                </Box>
-              </GlassCard>
+                  <Typography variant="h5" fontWeight={900} color="#fb923c">
+                    {crazyStats.deathOversRunsScored ?? 0}
+                  </Typography>
+                </GlassCard>
+                <GlassCard sx={{ p: 2 }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    Death Overs SR (16-20)
+                  </Typography>
+                  <Typography variant="h5" fontWeight={900} color="error.main">
+                    {crazyStats.deathOversBallsFaced > 0
+                      ? (
+                        (crazyStats.deathOversRunsScored /
+                          crazyStats.deathOversBallsFaced) *
+                        100
+                      ).toFixed(1)
+                      : "-"}
+                  </Typography>
+                </GlassCard>
+                <GlassCard sx={{ p: 2 }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    Powerplay Wickets
+                  </Typography>
+                  <Typography variant="h5" fontWeight={900} color="success.main">
+                    {crazyStats.powerplayWickets ?? 0}
+                  </Typography>
+                </GlassCard>
+                <GlassCard sx={{ p: 2 }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    Death Overs Wickets
+                  </Typography>
+                  <Typography variant="h5" fontWeight={900} color="secondary.main">
+                    {crazyStats.deathOversWickets ?? 0}
+                  </Typography>
+                </GlassCard>
+                <GlassCard sx={{ p: 2 }}>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    Death Overs Econ
+                  </Typography>
+                  <Typography variant="h5" fontWeight={900} color="primary.main">
+                    {crazyStats.deathOversBallsBowled > 0
+                      ? (
+                        (crazyStats.deathOversRunsConceded /
+                          crazyStats.deathOversBallsBowled) *
+                        6
+                      ).toFixed(2)
+                      : "-"}
+                  </Typography>
+                </GlassCard>
+              </Box>
             </Box>
           )}
 
           {playerDna && (
-            <Box
-              component={motion.div}
-              initial="hidden"
-              animate="visible"
-              variants={itemVariants}
-              transition={{ duration: 0.5, delay: 0.2 }}
-              style={{ height: "100%" }}
-            >
-              <GlassCard
+            <GlassCard sx={{ borderLeft: "4px solid #10b981" }}>
+              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#10b981" }}>
+                🧬 Run Distribution & Phase Impact
+              </Typography>
+              <Box
                 sx={{
-                  p: 4,
-                  height: "100%",
-                  borderLeft: "4px solid #10b981",
-                  background:
-                    "linear-gradient(135deg, rgba(16, 185, 129, 0.05) 0%, rgba(17, 24, 39, 0.9) 100%)",
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", md: "1fr 1fr" },
+                  gap: 4,
+                  width: "100%",
                 }}
               >
-                <Typography
-                  variant="h5"
-                  fontWeight={800}
-                  mb={3}
-                  sx={{
-                    color: "#10b981",
-                    display: "flex",
-                    alignItems: "center",
-                    gap: 1,
-                  }}
-                >
-                  🧬 Player DNA
-                </Typography>
-                <Box
-                  sx={{
-                    display: "grid",
-                    gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr", md: "repeat(3, 1fr)", lg: "repeat(4, 1fr)" },
-                    gap: 4,
-                    width: "100%",
-                  }}
-                >
-                  <Box
-                    sx={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 2,
-                      height: "100%",
-                    }}
-                  >
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      fontWeight={800}
-                      sx={{ letterSpacing: 1 }}
-                    >
-                      RUN DISTRIBUTION
-                    </Typography>
-                    <Box
-                      sx={{ display: "flex", flexDirection: "column", gap: 2 }}
-                    >
-                      <Box display="flex" alignItems="center">
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            width: 110,
-                            textAlign: "left",
-                            fontWeight: 700,
-                          }}
-                        >
-                          Boundary Runs
-                        </Typography>
-                        <Box sx={{ flexGrow: 1, mx: 2 }}>
-                          <LinearProgress
-                            variant="determinate"
-                            value={playerDna.distribution.boundaryPct}
-                            sx={{
-                              height: 8,
-                              borderRadius: 4,
-                              bgcolor: "rgba(255, 255, 255, 0.05)",
-                              "& .MuiLinearProgress-bar": {
-                                bgcolor: "#ec4899",
-                              },
-                            }}
-                          />
-                        </Box>
-                        <Typography
-                          variant="body2"
-                          fontWeight={800}
-                          color="#ec4899"
-                        >
-                          {Math.round(playerDna.distribution.boundaryPct)}%
-                        </Typography>
-                      </Box>
-                      <Box display="flex" alignItems="center">
-                        <Typography
-                          variant="body2"
-                          sx={{
-                            width: 110,
-                            textAlign: "left",
-                            fontWeight: 700,
-                          }}
-                        >
-                          Running Runs
-                        </Typography>
-                        <Box sx={{ flexGrow: 1, mx: 2 }}>
-                          <LinearProgress
-                            variant="determinate"
-                            value={playerDna.distribution.runningPct}
-                            sx={{
-                              height: 8,
-                              borderRadius: 4,
-                              bgcolor: "rgba(255, 255, 255, 0.05)",
-                              "& .MuiLinearProgress-bar": {
-                                bgcolor: "#6366f1",
-                              },
-                            }}
-                          />
-                        </Box>
-                        <Typography
-                          variant="body2"
-                          fontWeight={800}
-                          color="#6366f1"
-                        >
-                          {Math.round(playerDna.distribution.runningPct)}%
-                        </Typography>
-                      </Box>
-                    </Box>
-                    <Box
-                      sx={{
-                        p: 2,
-                        bgcolor: "rgba(16, 185, 129, 0.08)",
-                        borderRadius: 3,
-                        border: "1px solid rgba(16, 185, 129, 0.15)",
-                        textAlign: "center",
-                        mt: "auto",
-                      }}
-                    >
-                      <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        display="block"
-                        fontWeight={750}
-                        sx={{ mb: 0.5 }}
-                      >
-                        IDENTIFIED PLAYSTYLE
-                      </Typography>
-                      <Typography variant="h6" fontWeight={900} color="#10b981">
-                        {playerDna.playstyle}
-                      </Typography>
-                    </Box>
-                  </Box>
-                  <Box
-                    sx={{
-                      display: "flex",
-                      flexDirection: "column",
-                      gap: 2,
-                      height: "100%",
-                    }}
-                  >
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      fontWeight={800}
-                      sx={{ letterSpacing: 1 }}
-                    >
-                      PHASE IMPACT SCORE
-                    </Typography>
-                    <Box
-                      sx={{
-                        display: "flex",
-                        flexDirection: "column",
-                        gap: 2,
-                        mt: "auto",
-                      }}
-                    >
+                <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
+                  {[
+                    {
+                      label: "Boundary Runs %",
+                      val: playerDna.distribution?.boundaryPct || 0,
+                      color: "#ec4899",
+                    },
+                    {
+                      label: "Non-Boundary Runs %",
+                      val: playerDna.distribution?.runningPct || 0,
+                      color: "#38bdf8",
+                    },
+                  ].map((bar) => (
+                    <Box key={bar.label}>
                       <Box
-                        display="flex"
-                        justifyContent="space-between"
-                        alignItems="center"
                         sx={{
-                          p: 1.5,
-                          bgcolor: "rgba(255,255,255,0.02)",
-                          borderRadius: 2,
+                          display: "flex",
+                          justifyContent: "space-between",
+                          mb: 0.5,
                         }}
                       >
                         <Typography variant="body2" fontWeight={700}>
-                          Powerplay
+                          {bar.label}
                         </Typography>
-                        <Chip
-                          label={`${playerDna.phaseImpacts.powerplay} / 10`}
-                          size="small"
-                          sx={{
-                            bgcolor: "rgba(245, 158, 11, 0.15)",
-                            color: "#f59e0b",
-                            fontWeight: 800,
-                          }}
-                        />
+                        <Typography variant="body2" fontWeight={800}>
+                          {Number(bar.val).toFixed(1)}%
+                        </Typography>
                       </Box>
-                      <Box
-                        display="flex"
-                        justifyContent="space-between"
-                        alignItems="center"
+                      <LinearProgress
+                        variant="determinate"
+                        value={Math.min(100, Number(bar.val) || 0)}
                         sx={{
-                          p: 1.5,
-                          bgcolor: "rgba(255,255,255,0.02)",
-                          borderRadius: 2,
+                          height: 8,
+                          borderRadius: 4,
+                          bgcolor: "rgba(255,255,255,0.06)",
+                          "& .MuiLinearProgress-bar": { bgcolor: bar.color },
                         }}
-                      >
-                        <Typography variant="body2" fontWeight={700}>
-                          Middle Overs
-                        </Typography>
-                        <Chip
-                          label={`${playerDna.phaseImpacts.middleOvers} / 10`}
-                          size="small"
-                          sx={{
-                            bgcolor: "rgba(16, 185, 129, 0.15)",
-                            color: "#10b981",
-                            fontWeight: 800,
-                          }}
-                        />
-                      </Box>
-                      <Box
-                        display="flex"
-                        justifyContent="space-between"
-                        alignItems="center"
-                        sx={{
-                          p: 1.5,
-                          bgcolor: "rgba(255,255,255,0.02)",
-                          borderRadius: 2,
-                        }}
-                      >
-                        <Typography variant="body2" fontWeight={700}>
-                          Death Overs
-                        </Typography>
-                        <Chip
-                          label={`${playerDna.phaseImpacts.deathOvers} / 10`}
-                          size="small"
-                          sx={{
-                            bgcolor: "rgba(236, 72, 153, 0.15)",
-                            color: "#ec4899",
-                            fontWeight: 800,
-                          }}
-                        />
-                      </Box>
-                    </Box>
-                  </Box>
-                </Box>
-              </GlassCard>
-            </Box>
-          )}
-        </Box>
-
-        <Box
-          component={motion.div}
-          initial="hidden"
-          animate="visible"
-          variants={itemVariants}
-          transition={{ duration: 0.5, delay: 0.3 }}
-          sx={{ width: "100%" }}
-        >
-          <GlassCard
-            sx={{
-              pt: 4,
-              pb: 4,
-              px: { xs: 1.5, sm: 2, md: 3 },
-              alignItems: "stretch",
-              borderLeft: "4px solid #ec4899",
-              background:
-                "linear-gradient(135deg, rgba(236, 72, 153, 0.05) 0%, rgba(17, 24, 39, 0.9) 100%)",
-            }}
-          >
-            <Typography
-              variant="h5"
-              fontWeight={800}
-              mb={3}
-              sx={{
-                color: "#ec4899",
-                display: "flex",
-                alignItems: "center",
-                gap: 1,
-                justifyContent: "center",
-              }}
-            >
-              📈 Career Trajectory
-            </Typography>
-            <Box sx={{ width: "100%", height: { xs: 280, sm: 320, md: 350 }, mt: 2, overflowX: "auto" }}>
-              <ResponsiveContainer width="99%" height="100%" minWidth={isMobile ? 300 : undefined}>
-                <LineChart
-                  data={trajectory.seasons}
-                  margin={{
-                    top: 10,
-                    right: isMobile ? 5 : 10,
-                    left: isMobile ? -15 : -20,
-                    bottom: isMobile ? 5 : 0
-                  }}
-                >
-                  <XAxis
-                    dataKey="season"
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: isMobile ? 10 : 12, fill: "#94a3b8" }}
-                    angle={isMobile ? -45 : 0}
-                    textAnchor={isMobile ? "end" : "middle"}
-                    height={isMobile ? 50 : 30}
-                  />
-                  <YAxis
-                    axisLine={false}
-                    tickLine={false}
-                    tick={{ fontSize: isMobile ? 10 : 12, fill: "#94a3b8" }}
-                    width={isMobile ? 30 : 60}
-                  />
-                  <RechartsTooltip
-                    cursor={{
-                      strokeDasharray: "3 3",
-                      stroke: "rgba(255,255,255,0.1)",
-                    }}
-                    contentStyle={{
-                      borderRadius: 12,
-                      border: "1px solid rgba(148, 163, 184, 0.15)",
-                      backgroundColor: "rgba(17, 24, 39, 0.95)",
-                      color: "white",
-                      boxShadow: "0 10px 25px rgba(0,0,0,0.5)",
-                    }}
-                  />
-                  {primeDetails && (
-                    <ReferenceArea
-                      x1={parseInt(primeDetails.start)}
-                      x2={parseInt(primeDetails.end)}
-                      strokeOpacity={0.3}
-                      fill="#26D0CE"
-                      fillOpacity={0.12}
-                    />
-                  )}
-                  <Line
-                    type="monotone"
-                    dataKey="score"
-                    name="Performance Score"
-                    stroke="#ec4899"
-                    strokeWidth={4}
-                    dot={{
-                      r: 4,
-                      fill: "#ec4899",
-                      strokeWidth: 2,
-                      stroke: "#fff",
-                    }}
-                    activeDot={{ r: 6 }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </Box>
-          </GlassCard>
-        </Box>
-
-        <Box
-          sx={{
-            display: "grid",
-            gridTemplateColumns: similarPlayers?.similarPlayers
-              ? { xs: "1fr", md: "1fr 1fr" }
-              : "1fr",
-            gap: 4,
-            width: "100%",
-          }}
-        >
-          {similarPlayers?.similarPlayers && (
-            <Box
-              component={motion.div}
-              initial="hidden"
-              animate="visible"
-              variants={itemVariants}
-              transition={{ duration: 0.5, delay: 0.4 }}
-              style={{ height: "100%" }}
-            >
-              <GlassCard
-                sx={{
-                  p: 4,
-                  height: "100%",
-                  borderLeft: "4px solid #6366f1",
-                  background:
-                    "linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(17, 24, 39, 0.9) 100%)",
-                }}
-              >
-                <Typography
-                  variant="h5"
-                  fontWeight={800}
-                  mb={4}
-                  sx={{ color: "#818cf8" }}
-                >
-                  👥 Similar Players
-                </Typography>
-                <Box
-                  display="flex"
-                  flexDirection="column"
-                  gap={3}
-                  sx={{ width: "100%" }}
-                >
-                  {similarPlayers.similarPlayers.slice(0, 2).map((sim, idx) => (
-                    <Box
-                      key={idx}
-                      sx={{
-                        p: 2.5,
-                        borderRadius: 3,
-                        bgcolor: "rgba(255,255,255,0.02)",
-                        border: "1px solid rgba(148, 163, 184, 0.05)",
-                        display: "flex",
-                        flexDirection: "column",
-                        alignItems: "center",
-                        textAlign: "center",
-                      }}
-                    >
-                      <Box
-                        display="flex"
-                        flexDirection="column"
-                        alignItems="center"
-                        gap={1.5}
-                        mb={2}
-                      >
-                        <Box
-                          sx={{
-                            position: "relative",
-                            display: "inline-flex",
-                          }}
-                        >
-                          <CircularProgress
-                            variant="determinate"
-                            value={sim.matchPercentage}
-                            size={55}
-                            thickness={4.5}
-                            sx={{ color: "#6366f1" }}
-                          />
-                          <Box
-                            sx={{
-                              top: 0,
-                              left: 0,
-                              bottom: 0,
-                              right: 0,
-                              position: "absolute",
-                              display: "flex",
-                              alignItems: "center",
-                              justifyContent: "center",
-                            }}
-                          >
-                            <Typography
-                              variant="caption"
-                              fontWeight={900}
-                              color="white"
-                            >
-                              {sim.matchPercentage}%
-                            </Typography>
-                          </Box>
-                        </Box>
-                        <Box>
-                          <Typography
-                            variant="subtitle1"
-                            fontWeight={800}
-                            color="white"
-                          >
-                            {sim.name}
-                          </Typography>
-                          <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            fontWeight={700}
-                          >
-                            {sim.role}
-                          </Typography>
-                        </Box>
-                      </Box>
-                      <Box
-                        display="flex"
-                        flexDirection="column"
-                        gap={0.75}
-                        alignItems="center"
-                      >
-                        {sim.reasons?.map((reason, i) => (
-                          <Typography
-                            key={i}
-                            variant="caption"
-                            sx={{
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 1,
-                              color: "rgba(255,255,255,0.7)",
-                              fontWeight: 600,
-                            }}
-                          >
-                            <span style={{ color: "#10b981" }}>✓</span> {reason}
-                          </Typography>
-                        ))}
-                      </Box>
+                      />
                     </Box>
                   ))}
                 </Box>
+
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                    gap: 2,
+                    alignItems: "center",
+                  }}
+                >
+                  {[
+                    { label: "Powerplay", val: playerDna.phaseImpacts?.powerplay },
+                    { label: "Middle Overs", val: playerDna.phaseImpacts?.middleOvers },
+                    { label: "Death Overs", val: playerDna.phaseImpacts?.deathOvers },
+                  ].map((phase) => (
+                    <Paper
+                      key={phase.label}
+                      sx={{
+                        p: 2,
+                        borderRadius: 3,
+                        bgcolor: "rgba(255,255,255,0.03)",
+                      }}
+                    >
+                      <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                        {phase.label}
+                      </Typography>
+                      <Typography variant="h5" fontWeight={900} color="#10b981">
+                        {phase.val != null ? Number(phase.val).toFixed(1) : "-"}
+                      </Typography>
+                    </Paper>
+                  ))}
+                </Box>
+              </Box>
+            </GlassCard>
+          )}
+
+          {hof?.contextRankings && (
+            <GlassCard sx={{ borderLeft: "4px solid #f59e0b" }}>
+              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#f59e0b" }}>
+                📊 IPL Percentile Benchmarks
+              </Typography>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gap: 3,
+                  width: "100%",
+                }}
+              >
+                <Box>
+                  <Typography variant="body2" color="text.secondary" fontWeight={700}>
+                    Career Average
+                  </Typography>
+                  <Typography variant="h3" fontWeight={900}>
+                    {hof.contextRankings.careerAverage ?? "-"}
+                  </Typography>
+                  {hof.contextRankings.averagePercentile != null && (
+                    <Chip
+                      label={`${hof.contextRankings.averagePercentile}th Percentile`}
+                      size="small"
+                      sx={{
+                        mt: 1,
+                        bgcolor: "rgba(16, 185, 129, 0.15)",
+                        color: "#10b981",
+                        fontWeight: 800,
+                      }}
+                    />
+                  )}
+                </Box>
+                <Box>
+                  <Typography variant="body2" color="text.secondary" fontWeight={700}>
+                    Career Strike Rate
+                  </Typography>
+                  <Typography variant="h3" fontWeight={900}>
+                    {hof.contextRankings.careerStrikeRate ?? "-"}
+                  </Typography>
+                  {hof.contextRankings.strikeRatePercentile != null && (
+                    <Chip
+                      label={`${hof.contextRankings.strikeRatePercentile}th Percentile`}
+                      size="small"
+                      sx={{
+                        mt: 1,
+                        bgcolor: "rgba(16, 185, 129, 0.15)",
+                        color: "#10b981",
+                        fontWeight: 800,
+                      }}
+                    />
+                  )}
+                </Box>
+              </Box>
+            </GlassCard>
+          )}
+        </Box>
+      )}
+
+      {activeTab === 1 && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          {seasonStats.length === 0 && seasonsArr.length === 0 ? (
+            <EmptyState
+              title="No Season Match Data"
+              description={`No IPL match appearances or season statistics were recorded for ${getPlayerDisplayName(playerInfo)}.`}
+            />
+          ) : (
+            <>
+              {franchiseStints.length > 0 && (
+                <GlassCard sx={{ borderLeft: "4px solid #38bdf8" }}>
+                  <Typography
+                    variant="h5"
+                    fontWeight={800}
+                    sx={{ color: "#38bdf8", mb: 3 }}
+                  >
+                    🏟️ Franchise Timeline (Year & Team)
+                  </Typography>
+                  <Box
+                    sx={{
+                      display: "grid",
+                      gridTemplateColumns: {
+                        xs: "1fr",
+                        sm: "repeat(2, 1fr)",
+                        md: "repeat(3, 1fr)",
+                      },
+                      gap: 2,
+                      width: "100%",
+                    }}
+                  >
+                    {franchiseStints.map((stint, idx) => (
+                      <Paper
+                        key={`${stint.team}-${stint.start}-${idx}`}
+                        onClick={() => navigate(`/franchises/${stint.team}`)}
+                        sx={{
+                          p: 2,
+                          borderRadius: 3,
+                          cursor: "pointer",
+                          bgcolor: "rgba(255,255,255,0.03)",
+                          border: "1px solid rgba(56, 189, 248, 0.2)",
+                          transition: "transform 0.2s",
+                          "&:hover": {
+                            transform: "translateY(-2px)",
+                            borderColor: "#38bdf8",
+                          },
+                        }}
+                      >
+                        <Typography variant="overline" color="#38bdf8" fontWeight={800}>
+                          {stint.start === stint.end
+                            ? `${stint.start}`
+                            : `${stint.start} – ${stint.end}`}{" "}
+                          ({stint.seasons} {stint.seasons === 1 ? "season" : "seasons"})
+                        </Typography>
+                        <Typography variant="h5" fontWeight={900} sx={{ my: 0.5 }}>
+                          {stint.team}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                          {stint.runs.toLocaleString()} runs • {stint.wickets} wkts
+                        </Typography>
+                      </Paper>
+                    ))}
+                  </Box>
+                </GlassCard>
+              )}
+
+              {primeDetails && (
+                <GlassCard sx={{ borderLeft: "4px solid #6366f1" }}>
+                  <Typography variant="overline" color="primary.main" fontWeight={800}>
+                    Peak 3-Year Window ({primeDetails.start} – {primeDetails.end})
+                  </Typography>
+                  <Box
+                    sx={{
+                      display: "grid",
+                      gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                      gap: 3,
+                      width: "100%",
+                      mt: 2,
+                    }}
+                  >
+                    <Box>
+                      <Typography variant="h4" fontWeight={900} color="#f59e0b">
+                        {primeDetails.metric1}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                        {primeDetails.label1}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="h4" fontWeight={900} color="#10b981">
+                        {primeDetails.metric2}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                        {primeDetails.label2}
+                      </Typography>
+                    </Box>
+                    <Box>
+                      <Typography variant="h4" fontWeight={900} color="#0ea5e9">
+                        {primeDetails.metric3}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                        {primeDetails.label3}
+                      </Typography>
+                    </Box>
+                  </Box>
+                </GlassCard>
+              )}
+
+              {seasonsArr.length > 0 && (
+                <GlassCard sx={{ borderLeft: "4px solid #ec4899" }}>
+                  <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#ec4899" }}>
+                    📈 Career Performance Trajectory
+                  </Typography>
+                  <Box sx={{ width: "100%", height: { xs: 240, sm: 300 } }}>
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart
+                        data={seasonsArr}
+                        margin={{ top: 10, right: 12, left: isMobile ? -15 : -10, bottom: 5 }}
+                      >
+                        <XAxis
+                          dataKey="season"
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 12, fill: "#94a3b8" }}
+                        />
+                        <YAxis
+                          axisLine={false}
+                          tickLine={false}
+                          tick={{ fontSize: 12, fill: "#94a3b8" }}
+                        />
+                        <RechartsTooltip
+                          contentStyle={{
+                            borderRadius: 12,
+                            border: "1px solid rgba(148, 163, 184, 0.15)",
+                            backgroundColor: "rgba(17, 24, 39, 0.95)",
+                            color: "white",
+                          }}
+                        />
+                        {primeDetails && (
+                          <ReferenceArea
+                            x1={parseInt(primeDetails.start, 10)}
+                            x2={parseInt(primeDetails.end, 10)}
+                            fill="#26D0CE"
+                            fillOpacity={0.12}
+                          />
+                        )}
+                        <Line
+                          type="monotone"
+                          dataKey="score"
+                          name="Performance Score"
+                          stroke="#ec4899"
+                          strokeWidth={3.5}
+                          dot={{ r: 4, fill: "#ec4899", strokeWidth: 2, stroke: "#fff" }}
+                        />
+                      </LineChart>
+                    </ResponsiveContainer>
+                  </Box>
+                </GlassCard>
+              )}
+
+              <Box>
+                <Typography variant="h6" fontWeight={800} sx={{ mb: 2, textAlign: "center" }}>
+                  Career Output by Season
+                </Typography>
+                <Paper sx={{ p: 2, borderRadius: 3 }}>
+                  <PerformanceChart data={seasonStats} isLoading={false} isBowler={isBowler} />
+                </Paper>
+              </Box>
+
+              <Box>
+                <Typography variant="h6" fontWeight={800} sx={{ mb: 2, textAlign: "center" }}>
+                  Season-by-Season Stats (With Team)
+                </Typography>
+                <DataTable
+                  columns={statsColumns}
+                  data={seasonStats}
+                  isLoading={false}
+                  limit={25}
+                />
+              </Box>
+            </>
+          )}
+        </Box>
+      )}
+
+      {activeTab === 2 && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          {auctionEntries.length > 0 && (
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                gap: 2,
+              }}
+            >
+              <GlassCard sx={{ p: 2.5 }}>
+                <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                  Auction Appearances
+                </Typography>
+                <Typography variant="h4" fontWeight={900} color="#38bdf8">
+                  {auctionEntries.length}
+                </Typography>
+              </GlassCard>
+              <GlassCard sx={{ p: 2.5 }}>
+                <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                  Highest Auction Price
+                </Typography>
+                <Typography variant="h4" fontWeight={900} color="#34d399">
+                  {highestAuctionPrice > 0 ? formatPrice(highestAuctionPrice) : "-"}
+                </Typography>
+              </GlassCard>
+              <GlassCard sx={{ p: 2.5 }}>
+                <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                  Cumulative Sold Value
+                </Typography>
+                <Typography variant="h4" fontWeight={900} color="#fbbf24">
+                  {totalAuctionEarnings > 0 ? formatPrice(totalAuctionEarnings) : "-"}
+                </Typography>
               </GlassCard>
             </Box>
           )}
 
-          <Box
-            component={motion.div}
-            initial="hidden"
-            animate="visible"
-            variants={itemVariants}
-            transition={{ duration: 0.5, delay: 0.45 }}
-            style={{ height: "100%" }}
-          >
-            <GlassCard
-              sx={{
-                p: 4,
-                height: "100%",
-                borderLeft: "4px solid #f59e0b",
-                background:
-                  "linear-gradient(135deg, rgba(245, 158, 11, 0.05) 0%, rgba(17, 24, 39, 0.9) 100%)",
-                justifyContent: "center",
-              }}
-            >
-              <Typography
-                variant="h5"
-                fontWeight={800}
-                mb={5}
-                sx={{ color: "#f59e0b" }}
-              >
-                📊 Historical Context
+          <Box>
+            <Typography variant="h6" fontWeight={800} sx={{ mb: 2, textAlign: "center" }}>
+              IPL Auction History
+            </Typography>
+            {auctionEntries.length === 0 ? (
+              <EmptyState
+                title="No Auction Records"
+                description={`No IPL auction entries were recorded for ${getPlayerDisplayName(playerInfo)}.`}
+              />
+            ) : (
+              <DataTable
+                columns={historyColumns}
+                data={auctionEntries}
+                isLoading={false}
+                limit={25}
+              />
+            )}
+          </Box>
+
+          {impact && impact.status === "OK" && (
+            <GlassCard sx={{ borderLeft: "4px solid #38bdf8" }}>
+              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#38bdf8" }}>
+                💎 Team Win-Rate Impact
               </Typography>
-              <Box mb={4} sx={{ width: "100%" }}>
-                <Typography
-                  variant="body2"
-                  sx={{ color: "text.secondary", fontWeight: 700, mb: 1 }}
-                >
-                  Career Average
-                </Typography>
-                <Typography variant="h2" fontWeight={900} color="white">
-                  {hof.contextRankings?.careerAverage}
-                </Typography>
-                <Chip
-                  label={`${hof.contextRankings?.averagePercentile}th Percentile`}
-                  size="small"
-                  sx={{
-                    mt: 1.5,
-                    bgcolor: "rgba(16, 185, 129, 0.15)",
-                    color: "#10b981",
-                    fontWeight: 800,
-                  }}
-                />
-              </Box>
-              <Box sx={{ width: "100%" }}>
-                <Typography
-                  variant="body2"
-                  sx={{ color: "text.secondary", fontWeight: 700, mb: 1 }}
-                >
-                  Career Strike Rate
-                </Typography>
-                <Typography variant="h2" fontWeight={900} color="white">
-                  {hof.contextRankings?.careerStrikeRate}
-                </Typography>
-                <Chip
-                  label={`${hof.contextRankings?.strikeRatePercentile}th Percentile`}
-                  size="small"
-                  sx={{
-                    mt: 1.5,
-                    bgcolor: "rgba(16, 185, 129, 0.15)",
-                    color: "#10b981",
-                    fontWeight: 800,
-                  }}
-                />
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                  gap: 3,
+                  width: "100%",
+                }}
+              >
+                <Box>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    Win % With Player ({impact.matchesWith} matches)
+                  </Typography>
+                  <Typography variant="h4" fontWeight={900} color="#34d399">
+                    {impact.winPctWith != null ? `${impact.winPctWith}%` : "-"}
+                  </Typography>
+                </Box>
+                <Box>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    Win % Without ({impact.matchesWithout} matches)
+                  </Typography>
+                  <Typography variant="h4" fontWeight={900} color="#94a3b8">
+                    {impact.winPctWithout != null ? `${impact.winPctWithout}%` : "-"}
+                  </Typography>
+                </Box>
+                <Box>
+                  <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                    Win-Rate Differential
+                  </Typography>
+                  <Typography
+                    variant="h4"
+                    fontWeight={900}
+                    color={impact.differential >= 0 ? "#34d399" : "#fbbf24"}
+                  >
+                    {impact.differential != null
+                      ? `${impact.differential > 0 ? "+" : ""}${impact.differential}%`
+                      : "-"}
+                  </Typography>
+                </Box>
               </Box>
             </GlassCard>
-          </Box>
+          )}
         </Box>
+      )}
 
-        {rivalries && (
-          <Box
-            component={motion.div}
-            initial="hidden"
-            animate="visible"
-            variants={itemVariants}
-            transition={{ duration: 0.5, delay: 0.5 }}
-            sx={{ width: "100%", display: "flex", justifyContent: "center" }}
-          >
-            <GlassCard
-              sx={{
-                p: 4,
-                width: "100%",
-                borderLeft: "4px solid #6366f1",
-                background:
-                  "linear-gradient(135deg, rgba(99, 102, 241, 0.05) 0%, rgba(17, 24, 39, 0.9) 100%)",
-              }}
-            >
-              <Typography
-                variant="h5"
-                fontWeight={800}
-                mb={4}
-                sx={{ color: "#818cf8" }}
-              >
+      {activeTab === 3 && (
+        <Box sx={{ display: "flex", flexDirection: "column", gap: 4 }}>
+          {!(rivalries && (rivalries.nemesis || rivalries.favorite)) &&
+            !(similarPlayers?.similarPlayers?.length > 0) &&
+            !(milestones?.milestones?.length > 0 || records?.records?.length > 0) && (
+              <EmptyState
+                title="No Matchup or Milestone Data"
+                description={`Insufficient head-to-head or milestone records available for ${getPlayerDisplayName(playerInfo)}.`}
+              />
+            )}
+          {rivalries && (rivalries.nemesis || rivalries.favorite) && (
+            <GlassCard sx={{ borderLeft: "4px solid #6366f1" }}>
+              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#818cf8" }}>
                 ⚔️ Rivalry Matrix
               </Typography>
               <Box
@@ -1172,364 +1368,165 @@ export default function PlayerIntelligence() {
                     rivalries.nemesis && rivalries.favorite
                       ? { xs: "1fr", md: "1fr 1fr" }
                       : "1fr",
-                  gap: 4,
+                  gap: 3,
                   width: "100%",
                 }}
               >
                 {rivalries.nemesis && (
-                  <Box
+                  <Paper
                     sx={{
-                      p: 3.5,
-                      borderRadius: 4,
-                      bgcolor: "rgba(239, 68, 68, 0.05)",
-                      border: "1px solid rgba(239, 68, 68, 0.15)",
-                      textAlign: "center",
-                      height: "100%",
+                      p: 3,
+                      borderRadius: 3,
+                      bgcolor: "rgba(239, 68, 68, 0.06)",
+                      border: "1px solid rgba(239, 68, 68, 0.2)",
                     }}
                   >
-                    <Typography
-                      variant="overline"
-                      sx={{
-                        color: "#ef4444",
-                        fontWeight: 900,
-                        letterSpacing: 1.5,
-                        display: "block",
-                        mb: 1,
-                      }}
-                    >
+                    <Typography variant="overline" color="#ef4444" fontWeight={900}>
                       STRUGGLES AGAINST
                     </Typography>
-                    <Typography
-                      variant="h4"
-                      fontWeight={900}
-                      mb={3}
-                      color="white"
-                    >
+                    <Typography variant="h5" fontWeight={900} mb={2}>
                       {rivalries.nemesis.opponent}
                     </Typography>
-                    <Box
-                      sx={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr 1fr",
-                        gap: 2,
-                        mb: 3,
-                        width: "100%",
-                      }}
-                    >
-                      <Box>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "text.secondary",
-                            fontWeight: 700,
-                            display: "block",
-                          }}
-                        >
-                          Dismissals
-                        </Typography>
-                        <Typography
-                          variant="h5"
-                          fontWeight={900}
-                          color="#ef4444"
-                        >
-                          {rivalries.nemesis.dismissals}
-                        </Typography>
-                      </Box>
-                      <Box>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "text.secondary",
-                            fontWeight: 700,
-                            display: "block",
-                          }}
-                        >
-                          Average
-                        </Typography>
-                        <Typography variant="h5" fontWeight={900} color="white">
-                          {rivalries.nemesis.dismissals === 0 ||
-                            String(rivalries.nemesis.average).includes("∞") ||
-                            String(rivalries.nemesis.average).includes("Infinity")
-                            ? "—"
-                            : rivalries.nemesis.average}
-                        </Typography>
-                      </Box>
-                      <Box>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "text.secondary",
-                            fontWeight: 700,
-                            display: "block",
-                          }}
-                        >
-                          Strike Rate
-                        </Typography>
-                        <Typography variant="h5" fontWeight={900} color="white">
-                          {rivalries.nemesis.sr.toFixed(1)}
-                        </Typography>
-                      </Box>
-                    </Box>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        fontStyle: "italic",
-                        color: "text.secondary",
-                        fontWeight: 700,
-                      }}
-                    >
+                    <Typography variant="body2" color="text.secondary">
+                      Dismissals: {rivalries.nemesis.dismissals} • Avg:{" "}
                       {rivalries.nemesis.dismissals === 0 ||
-                        String(rivalries.nemesis.ballsPerDismissal).includes(
-                          "∞",
-                        ) ||
-                        String(rivalries.nemesis.ballsPerDismissal).includes(
-                          "Infinity",
-                        ) ? (
-                        <span style={{ color: "#ef4444", fontWeight: 800 }}>
-                          Never Dismissed
-                        </span>
-                      ) : (
-                        <>
-                          Dismissed every{" "}
-                          <span style={{ color: "#ef4444", fontWeight: 800 }}>
-                            {rivalries.nemesis.ballsPerDismissal}
-                          </span>{" "}
-                          balls
-                        </>
-                      )}
+                        String(rivalries.nemesis.average).includes("∞") ||
+                        String(rivalries.nemesis.average).includes("Infinity")
+                        ? "—"
+                        : rivalries.nemesis.average}{" "}
+                      • SR: {rivalries.nemesis.sr?.toFixed(1)}
                     </Typography>
-                  </Box>
+                  </Paper>
                 )}
                 {rivalries.favorite && (
-                  <Box
+                  <Paper
                     sx={{
-                      p: 3.5,
-                      borderRadius: 4,
-                      bgcolor: "rgba(16, 185, 129, 0.05)",
-                      border: "1px solid rgba(16, 185, 129, 0.15)",
-                      textAlign: "center",
-                      height: "100%",
+                      p: 3,
+                      borderRadius: 3,
+                      bgcolor: "rgba(16, 185, 129, 0.06)",
+                      border: "1px solid rgba(16, 185, 129, 0.2)",
                     }}
                   >
-                    <Typography
-                      variant="overline"
-                      sx={{
-                        color: "#10b981",
-                        fontWeight: 900,
-                        letterSpacing: 1.5,
-                        display: "block",
-                        mb: 1,
-                      }}
-                    >
+                    <Typography variant="overline" color="#10b981" fontWeight={900}>
                       DOMINATES
                     </Typography>
-                    <Typography
-                      variant="h4"
-                      fontWeight={900}
-                      mb={3}
-                      color="white"
-                    >
+                    <Typography variant="h5" fontWeight={900} mb={2}>
                       {rivalries.favorite.opponent}
                     </Typography>
-                    <Box
-                      sx={{
-                        display: "grid",
-                        gridTemplateColumns: "1fr 1fr 1fr",
-                        gap: 2,
-                        mb: 3,
-                        width: "100%",
-                      }}
-                    >
-                      <Box>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "text.secondary",
-                            fontWeight: 700,
-                            display: "block",
-                          }}
-                        >
-                          Runs Scored
-                        </Typography>
-                        <Typography
-                          variant="h5"
-                          fontWeight={900}
-                          color="#10b981"
-                        >
-                          {rivalries.favorite.runs}
-                        </Typography>
-                      </Box>
-                      <Box>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "text.secondary",
-                            fontWeight: 700,
-                            display: "block",
-                          }}
-                        >
-                          Average
-                        </Typography>
-                        <Typography variant="h5" fontWeight={900} color="white">
-                          {rivalries.favorite.average === "∞" ||
-                            String(rivalries.favorite.average).includes("∞") ||
-                            String(rivalries.favorite.average).includes(
-                              "Infinity",
-                            )
-                            ? "—"
-                            : rivalries.favorite.average}
-                        </Typography>
-                      </Box>
-                      <Box>
-                        <Typography
-                          variant="caption"
-                          sx={{
-                            color: "text.secondary",
-                            fontWeight: 700,
-                            display: "block",
-                          }}
-                        >
-                          Strike Rate
-                        </Typography>
-                        <Typography variant="h5" fontWeight={900} color="white">
-                          {rivalries.favorite.sr.toFixed(1)}
-                        </Typography>
-                      </Box>
-                    </Box>
-                    <Typography
-                      variant="body2"
-                      sx={{
-                        fontStyle: "italic",
-                        color: "text.secondary",
-                        fontWeight: 700,
-                      }}
-                    >
-                      {String(rivalries.favorite.ballsPerDismissal).includes(
-                        "∞",
-                      ) ||
-                        String(rivalries.favorite.ballsPerDismissal).includes(
-                          "Infinity",
-                        ) ? (
-                        <span style={{ color: "#10b981", fontWeight: 800 }}>
-                          Never Dismissed
-                        </span>
-                      ) : (
-                        <>
-                          Dismissed every{" "}
-                          <span style={{ color: "#10b981", fontWeight: 800 }}>
-                            {rivalries.favorite.ballsPerDismissal}
-                          </span>{" "}
-                          balls
-                        </>
-                      )}
+                    <Typography variant="body2" color="text.secondary">
+                      Runs: {rivalries.favorite.runs ?? "-"} • Dismissals:{" "}
+                      {rivalries.favorite.dismissals ?? 0} • SR:{" "}
+                      {rivalries.favorite.sr?.toFixed(1)}
                     </Typography>
-                  </Box>
+                  </Paper>
                 )}
               </Box>
             </GlassCard>
-          </Box>
-        )}
+          )}
 
-        <Box
-          component={motion.div}
-          initial="hidden"
-          animate="visible"
-          variants={itemVariants}
-          transition={{ duration: 0.5, delay: 0.7 }}
-          sx={{ width: "100%", display: "flex", justifyContent: "center" }}
-        >
-          <GlassCard
-            sx={{
-              p: 4,
-              width: "100%",
-              borderLeft: "4px solid #a855f7",
-              background:
-                "linear-gradient(135deg, rgba(168, 85, 247, 0.05) 0%, rgba(17, 24, 39, 0.9) 100%)",
-            }}
-          >
-            <Typography
-              variant="h5"
-              fontWeight={800}
-              mb={3}
-              sx={{ color: "#c084fc" }}
-            >
-              ⏳ Career Eras
-            </Typography>
-            <Box
-              sx={{
-                position: "relative",
-                display: "flex",
-                flexDirection: { xs: "column", sm: "row" },
-                justifyContent: "center",
-                gap: { xs: 4, sm: 8, md: 16 },
-                alignItems: "center",
-                width: "100%",
-                px: { xs: 2, md: 8 },
-                mt: 4,
-                mb: 2,
-                "&::before": {
-                  content: '""',
-                  position: "absolute",
-                  left: { xs: "50%", sm: 0 },
-                  right: { xs: "auto", sm: 0 },
-                  top: { xs: 0, sm: "50%" },
-                  bottom: { xs: 0, sm: "auto" },
-                  transform: { xs: "translateX(-50%)", sm: "translateY(-50%)" },
-                  width: { xs: 2, sm: "auto" },
-                  height: { xs: "100%", sm: 2 },
-                  bgcolor: "rgba(255,255,255,0.1)",
-                  zIndex: 0,
-                },
-              }}
-            >
-              {trajectory.eras?.map((era, idx) => (
-                <Box
-                  key={idx}
-                  sx={{
-                    position: "relative",
-                    display: "flex",
-                    flexDirection: "column",
-                    alignItems: "center",
-                    zIndex: 1,
-                    bgcolor: "rgba(17, 24, 39, 0.95)",
-                    px: 2,
-                    py: { xs: 1, sm: 0 },
-                  }}
-                >
-                  <Box
-                    sx={{
-                      width: 16,
-                      height: 16,
-                      borderRadius: "50%",
-                      bgcolor: era.name === "Prime" ? "#c084fc" : "#475569",
-                      border: "3px solid #0f172a",
-                      mb: 1,
-                      boxShadow:
-                        era.name === "Prime" ? "0 0 12px #c084fc" : "none",
-                      transition: "all 0.3s ease",
+          {similarPlayers?.similarPlayers?.length > 0 && (
+            <GlassCard sx={{ borderLeft: "4px solid #6366f1" }}>
+              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#818cf8" }}>
+                👥 Similar Statistical Profiles
+              </Typography>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: { xs: "1fr", sm: "1fr 1fr" },
+                  gap: 2.5,
+                  width: "100%",
+                }}
+              >
+                {similarPlayers.similarPlayers.slice(0, 4).map((sim, idx) => (
+                  <Paper
+                    key={sim.id || idx}
+                    onMouseEnter={() => sim.id && prefetchPlayer(sim.id)}
+                    onClick={() => {
+                      if (sim.id) {
+                        setActiveTab(0);
+                        navigate(`/analytics/player-intelligence/${sim.id}`);
+                      }
                     }}
+                    sx={{
+                      p: 2.5,
+                      borderRadius: 3,
+                      cursor: sim.id ? "pointer" : "default",
+                      bgcolor: "rgba(255,255,255,0.03)",
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      gap: 1,
+                      "&:hover": sim.id
+                        ? { bgcolor: "rgba(99, 102, 241, 0.1)" }
+                        : {},
+                    }}
+                  >
+                    <Box sx={{ position: "relative", display: "inline-flex" }}>
+                      <CircularProgress
+                        variant="determinate"
+                        value={sim.matchPercentage}
+                        size={52}
+                        thickness={4.5}
+                        sx={{ color: "#6366f1" }}
+                      />
+                      <Box
+                        sx={{
+                          inset: 0,
+                          position: "absolute",
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "center",
+                        }}
+                      >
+                        <Typography variant="caption" fontWeight={900}>
+                          {sim.matchPercentage}%
+                        </Typography>
+                      </Box>
+                    </Box>
+                    <Typography variant="subtitle1" fontWeight={800}>
+                      {sim.name}
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      {sim.role}
+                    </Typography>
+                  </Paper>
+                ))}
+              </Box>
+            </GlassCard>
+          )}
+
+          {(milestones?.milestones?.length > 0 || records?.records?.length > 0) && (
+            <GlassCard sx={{ borderLeft: "4px solid #facc15" }}>
+              <Typography variant="h5" fontWeight={800} mb={2} sx={{ color: "#facc15" }}>
+                🏆 Career Milestones & Records
+              </Typography>
+              <Box
+                sx={{
+                  display: "flex",
+                  gap: 1,
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                }}
+              >
+                {milestones?.milestones?.map((m, idx) => (
+                  <Chip
+                    key={`m-${idx}`}
+                    label={typeof m === "string" ? m : m.title || m.label}
+                    sx={{ fontWeight: 700, bgcolor: "rgba(250, 204, 21, 0.14)", color: "#fde047" }}
                   />
-                  <Typography
-                    variant="subtitle1"
-                    fontWeight={900}
-                    color={era.name === "Prime" ? "#c084fc" : "white"}
-                    sx={{ fontSize: { xs: "0.85rem", sm: "1.05rem" } }}
-                  >
-                    {era.name}
-                  </Typography>
-                  <Typography
-                    variant="caption"
-                    fontWeight={800}
-                    color="text.secondary"
-                  >
-                    {era.start} – {era.end}
-                  </Typography>
-                </Box>
-              ))}
-            </Box>
-          </GlassCard>
+                ))}
+                {records?.records?.map((r, idx) => (
+                  <Chip
+                    key={`r-${idx}`}
+                    label={typeof r === "string" ? r : r.title || r.label}
+                    sx={{ fontWeight: 700, bgcolor: "rgba(56, 189, 248, 0.14)", color: "#7dd3fc" }}
+                  />
+                ))}
+              </Box>
+            </GlassCard>
+          )}
         </Box>
-      </Box>
+      )}
     </Container>
   );
 }

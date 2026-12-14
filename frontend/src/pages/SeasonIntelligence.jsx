@@ -29,6 +29,7 @@ import { useSeasons, useSeasonIntelligence } from "../hooks/useSeason.js";
 import { seasonApi } from "../api/index.js";
 import EmptyState from "../components/common/EmptyState.jsx";
 import PageHeader from "../components/common/PageHeader.jsx";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 import LoadingCard from "../components/common/LoadingCard.jsx";
 import {
   BarChart,
@@ -260,22 +261,28 @@ function SeasonIntelligence() {
 
   const topBattersChartData = useMemo(() => {
     if (!data?.topBatters) return [];
-    return data.topBatters.map((b) => ({
-      name: b.player.name.split(" ").pop(),
-      fullName: b.player.name,
-      runs: b.runs,
-      team: b.team,
-    }));
+    return data.topBatters.map((b) => {
+      const displayName = getPlayerDisplayName(b.player);
+      return {
+        name: displayName.split(" ").pop(),
+        fullName: displayName,
+        runs: b.runs,
+        team: b.team,
+      };
+    });
   }, [data?.topBatters]);
 
   const topBowlersChartData = useMemo(() => {
     if (!data?.topBowlers) return [];
-    return data.topBowlers.map((b) => ({
-      name: b.player.name.split(" ").pop(),
-      fullName: b.player.name,
-      wickets: b.wickets,
-      team: b.team,
-    }));
+    return data.topBowlers.map((b) => {
+      const displayName = getPlayerDisplayName(b.player);
+      return {
+        name: displayName.split(" ").pop(),
+        fullName: displayName,
+        wickets: b.wickets,
+        team: b.team,
+      };
+    });
   }, [data?.topBowlers]);
 
   if (loadingSeasons || !selectedYear) {
@@ -453,7 +460,7 @@ function SeasonIntelligence() {
                   </TableCell>
                   <TableCell align="center">
                     <Typography variant="body2" fontWeight={700}>
-                      {b.player.name}
+                      {getPlayerDisplayName(b.player)}
                     </Typography>
                   </TableCell>
                   <TableCell align="center">
@@ -558,7 +565,7 @@ function SeasonIntelligence() {
                   </TableCell>
                   <TableCell align="center">
                     <Typography variant="body2" fontWeight={700}>
-                      {b.player.name}
+                      {getPlayerDisplayName(b.player)}
                     </Typography>
                   </TableCell>
                   <TableCell align="center">
@@ -1429,7 +1436,7 @@ function SeasonIntelligence() {
                                           src={rec.player.imageUrl}
                                           sx={{ width: 22, height: 22 }}
                                         >
-                                          {rec.player.name?.[0]}
+                                          {getPlayerDisplayName(rec.player)?.[0]}
                                         </Avatar>
                                         <Typography
                                           variant="caption"
@@ -1437,7 +1444,7 @@ function SeasonIntelligence() {
                                           color="text.primary"
                                           sx={{ fontSize: "0.8rem" }}
                                         >
-                                          {rec.player.name}
+                                          {getPlayerDisplayName(rec.player)}
                                         </Typography>
                                       </Box>
                                     )}
@@ -1608,7 +1615,7 @@ function SeasonIntelligence() {
                                           src={rec.player.imageUrl}
                                           sx={{ width: 22, height: 22 }}
                                         >
-                                          {rec.player.name?.[0]}
+                                          {getPlayerDisplayName(rec.player)?.[0]}
                                         </Avatar>
                                         <Typography
                                           variant="caption"
@@ -1616,7 +1623,7 @@ function SeasonIntelligence() {
                                           color="text.primary"
                                           sx={{ fontSize: "0.8rem" }}
                                         >
-                                          {rec.player.name}
+                                          {getPlayerDisplayName(rec.player)}
                                         </Typography>
                                       </Box>
                                     )}
@@ -1797,7 +1804,7 @@ function SeasonIntelligence() {
                                       src={rec.player.imageUrl}
                                       sx={{ width: 22, height: 22 }}
                                     >
-                                      {rec.player.name?.[0]}
+                                      {getPlayerDisplayName(rec.player)?.[0]}
                                     </Avatar>
                                     <Typography
                                       variant="caption"
@@ -1805,7 +1812,7 @@ function SeasonIntelligence() {
                                       color="text.primary"
                                       sx={{ fontSize: "0.8rem" }}
                                     >
-                                      {rec.player.name}
+                                      {getPlayerDisplayName(rec.player)}
                                     </Typography>
                                   </Box>
                                 )}
@@ -3139,10 +3146,10 @@ function SeasonIntelligence() {
                                     fontWeight={700}
                                     sx={{ mt: 0.5 }}
                                   >
-                                    {
+                                    {getPlayerDisplayName(
                                       d.seasonMilestones.mostEconomicalSpell
-                                        .player.name
-                                    }{" "}
+                                        .player,
+                                    )}{" "}
                                     (
                                     {
                                       d.seasonMilestones.mostEconomicalSpell
@@ -3380,7 +3387,7 @@ function SeasonIntelligence() {
                                           fontWeight: 800,
                                         }}
                                       >
-                                        {p.player.name}
+                                        {getPlayerDisplayName(p.player)}
                                         {p.isCaptain && (
                                           <Typography
                                             component="span"
@@ -3821,7 +3828,7 @@ function SeasonIntelligence() {
                                   }}
                                   noWrap
                                 >
-                                  {d.clutchPerformers.playoffBatter.player.name}
+                                  {getPlayerDisplayName(d.clutchPerformers.playoffBatter.player)}
                                 </Typography>
                                 <Typography
                                   variant="caption"
@@ -3918,7 +3925,7 @@ function SeasonIntelligence() {
                                   }}
                                   noWrap
                                 >
-                                  {d.clutchPerformers.playoffBowler.player.name}
+                                  {getPlayerDisplayName(d.clutchPerformers.playoffBowler.player)}
                                 </Typography>
                                 <Typography
                                   variant="caption"
@@ -4018,7 +4025,7 @@ function SeasonIntelligence() {
                                   }}
                                   noWrap
                                 >
-                                  {d.seasonMvp.player.name}
+                                  {getPlayerDisplayName(d.seasonMvp.player)}
                                 </Typography>
                                 <Typography
                                   variant="caption"
@@ -4119,7 +4126,7 @@ function SeasonIntelligence() {
                                   }}
                                   noWrap
                                 >
-                                  {d.orangeCap.player.name}
+                                  {getPlayerDisplayName(d.orangeCap.player)}
                                 </Typography>
                                 <Typography
                                   variant="caption"
@@ -4240,7 +4247,7 @@ function SeasonIntelligence() {
                                   }}
                                   noWrap
                                 >
-                                  {d.purpleCap.player.name}
+                                  {getPlayerDisplayName(d.purpleCap.player)}
                                 </Typography>
                                 <Typography
                                   variant="caption"
@@ -4394,7 +4401,7 @@ function SeasonIntelligence() {
                                     }}
                                     noWrap
                                   >
-                                    {award.player.name}
+                                    {getPlayerDisplayName(award.player)}
                                   </Typography>
                                   <Typography
                                     variant="caption"

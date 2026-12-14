@@ -1,5 +1,8 @@
 import { getPrisma } from "../config/index.js";
-import { buildSearchCondition } from "../utils/searchHelpers.js";
+import {
+  buildSearchCondition,
+  getAliasNamesForPlayer,
+} from "../utils/searchHelpers.js";
 
 export async function getPlayers({
   search,
@@ -73,22 +76,65 @@ export async function getPlayerById(id) {
 
   if (!player) return null;
 
+  const aliasNames = getAliasNamesForPlayer(player.name);
+  let mergedAuctionEntries = player.auctionEntries;
+  let mergedSeasonStats = player.seasonStats;
+
+  if (aliasNames.length > 1) {
+    const siblingPlayers = await prisma.player.findMany({
+      where: {
+        id: { not: id },
+        name: { in: aliasNames },
+      },
+      include: {
+        seasonStats: { orderBy: { season: "asc" } },
+        auctionEntries: {
+          orderBy: { season: "asc" },
+          include: {
+            franchise: {
+              select: { name: true, shortName: true, color: true },
+            },
+          },
+        },
+      },
+    });
+
+    if (siblingPlayers.length > 0) {
+      const seenAuctionIds = new Set(mergedAuctionEntries.map((a) => a.id));
+      for (const sib of siblingPlayers) {
+        for (const entry of sib.auctionEntries) {
+          if (!seenAuctionIds.has(entry.id)) {
+            seenAuctionIds.add(entry.id);
+            mergedAuctionEntries.push(entry);
+          }
+        }
+        if (mergedSeasonStats.length === 0 && sib.seasonStats.length > 0) {
+          mergedSeasonStats = sib.seasonStats;
+        }
+      }
+      mergedAuctionEntries.sort((a, b) => a.season - b.season);
+    }
+  }
+
   const career = {
-    totalMatches: player.seasonStats.reduce((s, st) => s + st.matches, 0),
-    totalRuns: player.seasonStats.reduce((s, st) => s + st.totalRuns, 0),
-    totalWickets: player.seasonStats.reduce((s, st) => s + st.totalWickets, 0),
-    totalCatches: player.seasonStats.reduce((s, st) => s + st.catches, 0),
-    totalStumpings: player.seasonStats.reduce((s, st) => s + st.stumpings, 0),
-    totalPom: player.seasonStats.reduce((s, st) => s + st.playerOfMatch, 0),
-    totalFifties: player.seasonStats.reduce((s, st) => s + st.fifties, 0),
-    totalHundreds: player.seasonStats.reduce((s, st) => s + st.hundreds, 0),
-    totalFours: player.seasonStats.reduce((s, st) => s + st.fours, 0),
-    totalSixes: player.seasonStats.reduce((s, st) => s + st.sixes, 0),
-    seasonsPlayed: player.seasonStats.length,
-    teamsPlayedFor: [...new Set(player.seasonStats.map((s) => s.team))],
-    highestScore: Math.max(...player.seasonStats.map((s) => s.highestScore), 0),
+    totalMatches: mergedSeasonStats.reduce((s, st) => s + st.matches, 0),
+    totalRuns: mergedSeasonStats.reduce((s, st) => s + st.totalRuns, 0),
+    totalWickets: mergedSeasonStats.reduce((s, st) => s + st.totalWickets, 0),
+    totalCatches: mergedSeasonStats.reduce((s, st) => s + st.catches, 0),
+    totalStumpings: mergedSeasonStats.reduce((s, st) => s + st.stumpings, 0),
+    totalPom: mergedSeasonStats.reduce((s, st) => s + st.playerOfMatch, 0),
+    totalFifties: mergedSeasonStats.reduce((s, st) => s + st.fifties, 0),
+    totalHundreds: mergedSeasonStats.reduce((s, st) => s + st.hundreds, 0),
+    totalFours: mergedSeasonStats.reduce((s, st) => s + st.fours, 0),
+    totalSixes: mergedSeasonStats.reduce((s, st) => s + st.sixes, 0),
+    seasonsPlayed: mergedSeasonStats.length,
+    teamsPlayedFor: [...new Set(mergedSeasonStats.map((s) => s.team))],
+    highestScore: Math.max(
+      ...mergedSeasonStats.map((s) => s.highestScore),
+      0,
+    ),
     bestBowling:
-      player.seasonStats
+      mergedSeasonStats
         .map((s) => s.bestBowling)
         .filter(Boolean)
         .sort((a, b) => {
@@ -98,7 +144,12 @@ export async function getPlayerById(id) {
         })[0] || null,
   };
 
-  return { ...player, career };
+  return {
+    ...player,
+    seasonStats: mergedSeasonStats,
+    auctionEntries: mergedAuctionEntries,
+    career,
+  };
 }
 
 export async function getPlayerStats(playerId) {

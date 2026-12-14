@@ -12,10 +12,13 @@ import {
   IconButton,
   LinearProgress,
   Divider,
+  Button,
   useTheme,
   useMediaQuery,
 } from "@mui/material";
 import LoadingCard from "../components/common/LoadingCard.jsx";
+import EmptyState from "../components/common/EmptyState.jsx";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
 import ChevronRightIcon from "@mui/icons-material/ChevronRight";
 import {
@@ -97,22 +100,46 @@ function MilestoneExplorer() {
     data: results,
     isLoading,
     isFetching,
+    isError: errorResults,
+    refetch: refetchResults,
   } = useFastestMilestone(debouncedTarget);
-  const { data: curveData, isLoading: curveLoading } =
-    useFastestMilestoneCurve();
+  const {
+    data: curveData,
+    isLoading: curveLoading,
+    isError: errorCurve,
+    refetch: refetchCurve,
+  } = useFastestMilestoneCurve();
 
   useEffect(() => {
     setFastestIndex(0);
     setSlowestIndex(0);
   }, [results]);
 
-  if (curveLoading || !curveData) {
+  if (curveLoading) {
     return (
       <LoadingCard
         title="Milestone Explorer"
         message="Loading milestones, curve distributions, and player histories..."
         minHeight="70vh"
       />
+    );
+  }
+
+  if (errorCurve || !curveData) {
+    return (
+      <Box sx={{ maxWidth: 800, mx: "auto", py: 6, textAlign: "center" }}>
+        <EmptyState
+          title="Unable to Load Milestone Curve"
+          description="We couldn't fetch the milestone distribution curve right now."
+        />
+        <Button
+          variant="contained"
+          sx={{ mt: 2 }}
+          onClick={() => refetchCurve()}
+        >
+          Retry
+        </Button>
+      </Box>
     );
   }
 
@@ -138,7 +165,7 @@ function MilestoneExplorer() {
             Fastest: {payload[0].value} Balls
           </Typography>
           <Typography variant="caption" color="rgba(255,255,255,0.7)">
-            Record by: {payload[0].payload.playerName}
+            Record by: {getPlayerDisplayName({ name: payload[0].payload.playerName })}
           </Typography>
         </Paper>
       );
@@ -155,7 +182,7 @@ function MilestoneExplorer() {
     <Box sx={{ maxWidth: 1200, mx: "auto" }}>
       <PageHeader
         title="Milestone Tracker"
-        subtitle="Compare which players reached specific run or wicket thresholds fastest"
+        subtitle="Discover which players reached any run threshold (20–120 runs) fastest or slowest in IPL innings history"
       />
 
       <Paper
@@ -262,9 +289,9 @@ function MilestoneExplorer() {
                   data={curveData}
                   margin={{
                     top: 50,
-                    right: isMobile ? 5 : 0,
-                    left: isMobile ? -15 : -20,
-                    bottom: 0
+                    right: 12,
+                    left: 12,
+                    bottom: 0,
                   }}
                 >
                   <CartesianGrid
@@ -338,6 +365,41 @@ function MilestoneExplorer() {
             ) : null}
           </Box>
         </Box>
+
+        <Box
+          sx={{
+            display: "flex",
+            justifyContent: "center",
+            gap: 1,
+            flexWrap: "wrap",
+            mt: 2,
+          }}
+        >
+          {[25, 30, 50, 75, 100, 120].map((preset) => (
+            <Chip
+              key={preset}
+              label={`${preset} Runs`}
+              size="small"
+              clickable
+              onClick={() => setTargetRuns(preset)}
+              sx={{
+                fontWeight: 800,
+                bgcolor:
+                  targetRuns === preset
+                    ? "primary.main"
+                    : "rgba(99, 102, 241, 0.12)",
+                color: targetRuns === preset ? "#fff" : "#c7d2fe",
+                border: "1px solid rgba(99, 102, 241, 0.25)",
+                "&:hover": {
+                  bgcolor:
+                    targetRuns === preset
+                      ? "primary.dark"
+                      : "rgba(99, 102, 241, 0.25)",
+                },
+              }}
+            />
+          ))}
+        </Box>
       </Paper>
 
       <Box sx={{ position: "relative", minHeight: 300 }}>
@@ -347,6 +409,20 @@ function MilestoneExplorer() {
             message="Analyzing milestones & run curves..."
             minHeight="300px"
           />
+        ) : errorResults ? (
+          <Box sx={{ py: 4, textAlign: "center" }}>
+            <EmptyState
+              title="Unable to Load Milestone Standings"
+              description={`Failed to load fastest/slowest records for ${debouncedTarget} runs.`}
+            />
+            <Button
+              variant="contained"
+              sx={{ mt: 2 }}
+              onClick={() => refetchResults()}
+            >
+              Retry
+            </Button>
+          </Box>
         ) : (
           <>
             {(!results?.fastest || results.fastest.length === 0) && (
@@ -545,7 +621,7 @@ function MilestoneExplorer() {
 
                             <Box sx={{ flexGrow: 1 }}>
                               <Typography variant="subtitle1" fontWeight={800}>
-                                {res.playerName}
+                                {getPlayerDisplayName({ name: res.playerName })}
                               </Typography>
                               <Typography
                                 variant="caption"
@@ -582,13 +658,14 @@ function MilestoneExplorer() {
                                 variant="h5"
                                 fontWeight={900}
                                 lineHeight={1}
-                                color={index === 0 ? "success.main" : "inherit"}
+                                color={index === 0 ? "#052e16" : "inherit"}
                               >
                                 {res.ballsFaced}
                               </Typography>
                               <Typography
                                 variant="caption"
                                 fontWeight={700}
+                                color={index === 0 ? "#052e16" : "inherit"}
                                 sx={{
                                   fontSize: "0.6rem",
                                   textTransform: "uppercase",
@@ -681,7 +758,9 @@ function MilestoneExplorer() {
               </Box>
             )}
 
-            {results?.slowest && results.slowest.length > 0 && (
+            {results?.slowest &&
+              results.slowest.length > 0 &&
+              (results?.fastest?.length || 0) > 1 && (
               <Box>
                 <Typography
                   variant="h5"
@@ -844,7 +923,7 @@ function MilestoneExplorer() {
 
                             <Box sx={{ flexGrow: 1 }}>
                               <Typography variant="subtitle1" fontWeight={800}>
-                                {res.playerName}
+                                {getPlayerDisplayName({ name: res.playerName })}
                               </Typography>
                               <Typography
                                 variant="caption"
@@ -1007,7 +1086,7 @@ function MilestoneExplorer() {
                 }}
               >
                 <Typography variant="h6" fontWeight={800}>
-                  {selectedCard.playerName}
+                  {getPlayerDisplayName({ name: selectedCard.playerName })}
                 </Typography>
                 <Typography
                   variant="subtitle2"

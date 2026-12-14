@@ -258,8 +258,14 @@ function Sidebar({ mobileOpen, handleDrawerToggle }) {
                 const isActive =
                   item.path === "/"
                     ? location.pathname === "/"
-                    : location.pathname === item.path ||
-                    location.pathname.startsWith(item.path + "/");
+                    : item.path === "/players"
+                      ? location.pathname === "/players"
+                      : item.path === "/analytics/player-intelligence"
+                        ? location.pathname.startsWith(
+                            "/analytics/player-intelligence",
+                          ) || location.pathname.startsWith("/players/")
+                        : location.pathname === item.path ||
+                          location.pathname.startsWith(item.path + "/");
                 return (
                   <ListItem
                     key={item.text}

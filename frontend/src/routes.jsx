@@ -49,7 +49,7 @@ function AppRoutes() {
           <Route element={<MainLayout />}>
             <Route path="/" element={<Dashboard />} />
             <Route path="/players" element={<AuctionExplorer />} />
-            <Route path="/players/:id" element={<PlayerProfile />} />
+            <Route path="/players/:id" element={<PlayerIntelligence />} />
             <Route path="/franchises" element={<Dashboard />} />
             <Route
               path="/franchises/compare"

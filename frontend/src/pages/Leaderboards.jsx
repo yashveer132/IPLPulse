@@ -219,9 +219,9 @@ const RECORDS_CONFIG = [
         icon: "🛑",
       },
       {
-        id: "career-maidens",
-        title: "Most Maidens",
-        desc: "Perfect scoreless overs.",
+        id: "career-economy",
+        title: "Best Career Economy",
+        desc: "Tightest bowlers (min 100 overs bowled).",
         icon: "🔒",
       },
       {

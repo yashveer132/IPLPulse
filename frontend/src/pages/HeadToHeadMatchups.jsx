@@ -1,9 +1,8 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import {
   Box,
   Typography,
   Paper,
-  Grid,
   Autocomplete,
   TextField,
   Button,
@@ -20,8 +19,11 @@ import {
   useTheme,
   useMediaQuery,
   IconButton,
+  Skeleton,
 } from "@mui/material";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import LoadingCard from "../components/common/LoadingCard.jsx";
+import EmptyState from "../components/common/EmptyState.jsx";
 import {
   LineChart,
   Line,
@@ -38,73 +40,93 @@ import {
 } from "../utils/playerHelpers.js";
 import KeyboardDoubleArrowRightIcon from "@mui/icons-material/KeyboardDoubleArrowRight";
 import CloseIcon from "@mui/icons-material/Close";
+import SwapHorizIcon from "@mui/icons-material/SwapHoriz";
 
 function HeadToHeadMatchups() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down("md"));
   const isXs = useMediaQuery(theme.breakpoints.down("sm"));
-  const [players, setPlayers] = useState([]);
+  const queryClient = useQueryClient();
   const [player1, setPlayer1] = useState(null);
   const [player2, setPlayer2] = useState(null);
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [searched, setSearched] = useState(false);
+  const [activePair, setActivePair] = useState(null);
+  const [dropdownLimit, setDropdownLimit] = useState(60);
   const [selectedYear, setSelectedYear] = useState(null);
   const [selectedDeliveries, setSelectedDeliveries] = useState([]);
   const [selectedBatter, setSelectedBatter] = useState(null);
   const [selectedBowler, setSelectedBowler] = useState(null);
 
-  useEffect(() => {
-    apiClient
-      .get("/players?limit=3000")
-      .then((res) => {
-        const rawPlayers = res.players || [];
-        const seen = new Set();
-        const processed = [];
-        for (let i = 0; i < rawPlayers.length; i++) {
-          const p = rawPlayers[i];
-          if (!p) continue;
-          const disp = getPlayerDisplayName(p);
-          if (!disp || seen.has(disp)) continue;
-          seen.add(disp);
-          processed.push({
-            ...p,
-            displayName: disp,
-          });
-        }
-        setPlayers(processed);
-      })
-      .catch((err) => console.error(err));
-  }, []);
+  const { data: players = [] } = useQuery({
+    queryKey: ["players", "directory"],
+    queryFn: async () => {
+      const res = await apiClient.get("/players?limit=3000");
+      const unique = deduplicatePlayers(res.players || []);
+      return unique.map((p) => ({
+        ...p,
+        displayName: getPlayerDisplayName(p),
+      }));
+    },
+    staleTime: 60 * 60 * 1000,
+  });
+
+  const { data: topBunnies = [], isLoading: loadingBunnies } = useQuery({
+    queryKey: ["dynamicRecord", "unique", "h2h-bunnies"],
+    queryFn: () => apiClient.get("/records/unique/h2h-bunnies"),
+    staleTime: 30 * 60 * 1000,
+  });
+
+  const {
+    data: stats,
+    isLoading: loading,
+    isError,
+    refetch,
+  } = useQuery({
+    queryKey: ["headToHead", activePair?.p1Id, activePair?.p2Id],
+    queryFn: () =>
+      apiClient.get(
+        `/analytics/head-to-head?batterId=${activePair.p1Id}&bowlerId=${activePair.p2Id}`,
+      ),
+    enabled: Boolean(activePair?.p1Id && activePair?.p2Id),
+    staleTime: 30 * 60 * 1000,
+  });
+
+  const searched = Boolean(activePair);
 
   const handleSearch = (overrideP1, overrideP2) => {
     const bat = overrideP1 && overrideP1.id ? overrideP1 : player1;
     const bowl = overrideP2 && overrideP2.id ? overrideP2 : player2;
-
     if (bat && bowl) {
-      setLoading(true);
-      setSearched(true);
-      apiClient
-        .get(`/analytics/head-to-head?batterId=${bat.id}&bowlerId=${bowl.id}`)
-        .then((res) => {
-          setStats(res);
-          setLoading(false);
-        })
-        .catch((err) => {
-          console.error(err);
-          setStats(null);
-          setLoading(false);
-        });
+      setActivePair({ p1Id: bat.id, p2Id: bowl.id });
     }
   };
 
   const handleDefaultClick = (p1Name, p2Name) => {
-    const p1 = players.find((p) => p.name === p1Name);
-    const p2 = players.find((p) => p.name === p2Name);
+    const findPlayer = (target) => {
+      const t = target.toLowerCase();
+      return players.find(
+        (p) =>
+          p.name?.toLowerCase() === t || p.displayName?.toLowerCase() === t,
+      );
+    };
+    const p1 = findPlayer(p1Name);
+    const p2 = findPlayer(p2Name);
     if (p1 && p2) {
       setPlayer1(p1);
       setPlayer2(p2);
-      handleSearch(p1, p2);
+      setActivePair({ p1Id: p1.id, p2Id: p2.id });
+    }
+  };
+
+  const handleSwapPlayers = () => {
+    if (!player1 && !player2) return;
+    const nextP1 = player2;
+    const nextP2 = player1;
+    setPlayer1(nextP1);
+    setPlayer2(nextP2);
+    if (nextP1 && nextP2) {
+      setActivePair({ p1Id: nextP1.id, p2Id: nextP2.id });
+    } else {
+      setActivePair(null);
     }
   };
 
@@ -413,9 +435,9 @@ function HeadToHeadMatchups() {
             value={
               data.runsScored > 0
                 ? (
-                    ((data.fours * 4 + data.sixes * 6) / data.runsScored) *
-                    100
-                  ).toFixed(1) + "%"
+                  ((data.fours * 4 + data.sixes * 6) / data.runsScored) *
+                  100
+                ).toFixed(1) + "%"
                 : "0%"
             }
             color="#3b82f6"
@@ -752,10 +774,10 @@ function HeadToHeadMatchups() {
             <Autocomplete
               fullWidth
               options={players}
-              getOptionLabel={(option) => option.displayName || option.name}
+              getOptionLabel={(option) => option.displayName || option.name || ""}
               filterOptions={(options, state) => {
                 const query = (state.inputValue || "").trim().toLowerCase();
-                if (!query) return options;
+                if (!query) return options.slice(0, dropdownLimit);
                 return options.filter((option) => {
                   if (!option) return false;
                   const displayName = (
@@ -766,10 +788,28 @@ function HeadToHeadMatchups() {
                   return displayName.includes(query);
                 });
               }}
+              onClose={() => setDropdownLimit(60)}
+              slotProps={{
+                listbox: {
+                  onScroll: (event) => {
+                    const node = event.currentTarget;
+                    if (
+                      node.scrollTop + node.clientHeight >=
+                      node.scrollHeight - 40
+                    ) {
+                      setDropdownLimit((prev) =>
+                        prev < players.length
+                          ? Math.min(players.length, prev + 60)
+                          : prev,
+                      );
+                    }
+                  },
+                },
+              }}
               value={player1}
               onChange={(e, val) => {
                 setPlayer1(val);
-                setSearched(false);
+                setActivePair(null);
               }}
               renderOption={(props, option) => {
                 const { key, ...optionProps } = props;
@@ -799,16 +839,28 @@ function HeadToHeadMatchups() {
               )}
             />
           </Box>
+          <IconButton
+            onClick={handleSwapPlayers}
+            aria-label="Swap players"
+            sx={{
+              border: "1px solid",
+              borderColor: "divider",
+              bgcolor: "rgba(255,255,255,0.03)",
+              "&:hover": { bgcolor: "rgba(99, 102, 241, 0.15)" },
+            }}
+          >
+            <SwapHorizIcon />
+          </IconButton>
           <Box
             sx={{ flex: 1, width: "100%", maxWidth: { xs: "100%", md: 350 } }}
           >
             <Autocomplete
               fullWidth
               options={players}
-              getOptionLabel={(option) => option.displayName || option.name}
+              getOptionLabel={(option) => option.displayName || option.name || ""}
               filterOptions={(options, state) => {
                 const query = (state.inputValue || "").trim().toLowerCase();
-                if (!query) return options;
+                if (!query) return options.slice(0, dropdownLimit);
                 return options.filter((option) => {
                   if (!option) return false;
                   const displayName = (
@@ -819,10 +871,28 @@ function HeadToHeadMatchups() {
                   return displayName.includes(query);
                 });
               }}
+              onClose={() => setDropdownLimit(60)}
+              slotProps={{
+                listbox: {
+                  onScroll: (event) => {
+                    const node = event.currentTarget;
+                    if (
+                      node.scrollTop + node.clientHeight >=
+                      node.scrollHeight - 40
+                    ) {
+                      setDropdownLimit((prev) =>
+                        prev < players.length
+                          ? Math.min(players.length, prev + 60)
+                          : prev,
+                      );
+                    }
+                  },
+                },
+              }}
               value={player2}
               onChange={(e, val) => {
                 setPlayer2(val);
-                setSearched(false);
+                setActivePair(null);
               }}
               renderOption={(props, option) => {
                 const { key, ...optionProps } = props;
@@ -965,7 +1035,145 @@ function HeadToHeadMatchups() {
         />
       )}
 
-      {!loading && stats && (
+      {!loading && !searched && (
+        <Box sx={{ mt: 2 }}>
+          <Typography
+            variant="overline"
+            color="text.secondary"
+            sx={{
+              fontWeight: 800,
+              letterSpacing: 1.5,
+              display: "block",
+              textAlign: "center",
+              mb: 2.5,
+            }}
+          >
+            Most One-Sided Rivalries in IPL History (Click to Analyze)
+          </Typography>
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, 1fr)",
+                md: "repeat(3, 1fr)",
+              },
+              gap: 2.5,
+            }}
+          >
+            {loadingBunnies
+              ? Array.from({ length: 6 }).map((_, idx) => (
+                <Skeleton
+                  key={idx}
+                  variant="rounded"
+                  height={130}
+                  sx={{ borderRadius: 3 }}
+                />
+              ))
+              : topBunnies.slice(0, 6).map((item, idx) => {
+                const bowlerObj = item.player;
+                const batterObj = item.opponent;
+                return (
+                  <Paper
+                    key={`${bowlerObj?.id}-${batterObj?.id}-${idx}`}
+                    onMouseEnter={() => {
+                      if (batterObj?.id && bowlerObj?.id) {
+                        queryClient.prefetchQuery({
+                          queryKey: [
+                            "headToHead",
+                            batterObj.id,
+                            bowlerObj.id,
+                          ],
+                          queryFn: () =>
+                            apiClient.get(
+                              `/analytics/head-to-head?batterId=${batterObj.id}&bowlerId=${bowlerObj.id}`,
+                            ),
+                          staleTime: 30 * 60 * 1000,
+                        });
+                      }
+                    }}
+                    onClick={() => {
+                      if (batterObj?.id && bowlerObj?.id) {
+                        const p1Obj =
+                          players.find((p) => p.id === batterObj.id) || {
+                            ...batterObj,
+                            displayName: getPlayerDisplayName(batterObj),
+                          };
+                        const p2Obj =
+                          players.find((p) => p.id === bowlerObj.id) || {
+                            ...bowlerObj,
+                            displayName: getPlayerDisplayName(bowlerObj),
+                          };
+                        setPlayer1(p1Obj);
+                        setPlayer2(p2Obj);
+                        setActivePair({
+                          p1Id: batterObj.id,
+                          p2Id: bowlerObj.id,
+                        });
+                      }
+                    }}
+                    sx={{
+                      p: 2.5,
+                      borderRadius: 3,
+                      cursor:
+                        batterObj?.id && bowlerObj?.id
+                          ? "pointer"
+                          : "default",
+                      textAlign: "center",
+                      borderTop: "2px solid #ef4444",
+                      bgcolor: "rgba(17, 24, 39, 0.7)",
+                      transition: "transform 0.2s, border-color 0.2s",
+                      "&:hover": {
+                        transform: "translateY(-3px)",
+                        borderColor: "#f87171",
+                      },
+                    }}
+                  >
+                    <Chip
+                      label={`${item.value} Dismissals`}
+                      size="small"
+                      sx={{
+                        mb: 1,
+                        fontWeight: 800,
+                        bgcolor: "rgba(239, 68, 68, 0.16)",
+                        color: "#f87171",
+                      }}
+                    />
+                    <Typography variant="subtitle1" fontWeight={800}>
+                      {getPlayerDisplayName(batterObj)} vs{" "}
+                      {getPlayerDisplayName(bowlerObj)}
+                    </Typography>
+                    <Typography
+                      variant="caption"
+                      color="text.secondary"
+                      sx={{ display: "block", mt: 0.5 }}
+                    >
+                      {item.context}
+                    </Typography>
+                  </Paper>
+                );
+              })}
+          </Box>
+        </Box>
+      )}
+
+      {!loading && isError && searched && (
+        <Box sx={{ py: 4, textAlign: "center" }}>
+          <EmptyState
+            title="Unable to Load Matchup"
+            description="Something went wrong while fetching this head-to-head matchup."
+          />
+          <Button
+            variant="contained"
+            sx={{ mt: 2 }}
+            onClick={() => refetch()}
+          >
+            Retry
+          </Button>
+        </Box>
+      )}
+
+      {!loading && !isError && stats && (
         <Box>
           <Typography
             variant="h5"
@@ -995,7 +1203,7 @@ function HeadToHeadMatchups() {
         </Box>
       )}
 
-      {!loading && !stats && searched && (
+      {!loading && !isError && !stats && searched && (
         <Paper sx={{ p: 4, textAlign: "center", borderRadius: 4 }}>
           <Typography variant="h6" color="text.secondary">
             No historical matchups found between these two players.

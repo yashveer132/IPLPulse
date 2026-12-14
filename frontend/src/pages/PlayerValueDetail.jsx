@@ -14,6 +14,7 @@ import {
 import { useTheme } from "@mui/material/styles";
 import { PageSkeleton } from "../components/common/LoadingSkeleton.jsx";
 import DataTable from "../components/common/DataTable.jsx";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 
 function PlayerValueDetail() {
   const { id } = useParams();
@@ -84,7 +85,7 @@ function PlayerValueDetail() {
         </IconButton>
         <Box>
           <Typography variant="h4" fontWeight={800}>
-            {player.name}
+            {getPlayerDisplayName(player)}
           </Typography>
           <Typography variant="subtitle1" color="text.secondary">
             {player.role} • {player.nationality}
