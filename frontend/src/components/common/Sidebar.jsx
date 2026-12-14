@@ -35,70 +35,14 @@ const DRAWER_WIDTH = 220;
 
 const NAV_SECTIONS = [
   {
-    title: "Core",
+    title: "Explore",
     items: [
-      { text: "Dashboard", icon: <DashboardIcon />, path: "/" },
-      { text: "Auction Explorer", icon: <PointOfSaleIcon />, path: "/players" },
-    ],
-  },
-  {
-    title: "Intelligence Hub",
-    items: [
-      {
-        text: "Historical Archive",
-        icon: <HistoryEduIcon />,
-        path: "/flashpoints",
-      },
+      { text: "Home", icon: <DashboardIcon />, path: "/" },
       {
         text: "Season Intelligence",
         icon: <ManageSearchIcon />,
         path: "/seasons/intelligence",
       },
-      {
-        text: "Player Intelligence",
-        icon: <PersonSearchIcon />,
-        path: "/analytics/player-intelligence",
-      },
-      {
-        text: "Player Value Rankings",
-        icon: <InsightsIcon />,
-        path: "/analytics/player-value",
-      },
-    ],
-  },
-  {
-    title: "Advanced Analytics",
-    items: [
-      {
-        text: "Head-to-Head Matchups",
-        icon: <CompareArrowsIcon />,
-        path: "/analytics/head-to-head",
-      },
-      {
-        text: "Venue Mastery",
-        icon: <EmojiEventsIcon />,
-        path: "/analytics/venue-mastery",
-      },
-      {
-        text: "Milestone Explorer",
-        icon: <AutorenewIcon />,
-        path: "/analytics/milestone-explorer",
-      },
-      {
-        text: "Compare Teams",
-        icon: <GroupIcon />,
-        path: "/franchises/compare",
-      },
-    ],
-  },
-  {
-    title: "Records & History",
-    items: [
-      // {
-      //   text: "Best Purchases",
-      //   icon: <SportsCricketIcon />,
-      //   path: "/rankings/best-purchases",
-      // },
       {
         text: "All-Time Records",
         icon: <EmojiEventsIcon />,
@@ -106,31 +50,82 @@ const NAV_SECTIONS = [
       },
     ],
   },
+  {
+    title: "Player & Matchup Lab",
+    items: [
+      {
+        text: "Player Intelligence",
+        icon: <PersonSearchIcon />,
+        path: "/analytics/player-intelligence",
+      },
+      {
+        text: "Head-to-Head",
+        icon: <CompareArrowsIcon />,
+        path: "/analytics/head-to-head",
+      },
+      {
+        text: "Venue Mastery",
+        icon: <SportsBaseballIcon />,
+        path: "/analytics/venue-mastery",
+      },
+      {
+        text: "Milestone Explorer",
+        icon: <AutorenewIcon />,
+        path: "/analytics/milestone-explorer",
+      },
+    ],
+  },
+  {
+    title: "Auctions & Value",
+    items: [
+      { text: "Auction Explorer", icon: <PointOfSaleIcon />, path: "/players" },
+      {
+        text: "Player Value & ROI",
+        icon: <InsightsIcon />,
+        path: "/analytics/player-value",
+      },
+    ],
+  },
+  {
+    title: "History & Rivalries",
+    items: [
+      {
+        text: "IPL Flashpoints",
+        icon: <HistoryEduIcon />,
+        path: "/flashpoints",
+      },
+      {
+        text: "Compare Franchises",
+        icon: <GroupIcon />,
+        path: "/franchises/compare",
+      },
+    ],
+  },
 ];
 
 const getHeaderCardStyles = (title) => {
   const styles = {
-    Core: {
+    Explore: {
       bg: "rgba(0, 229, 255, 0.05)",
       color: "#00e5ff",
       border: "1px solid rgba(0, 229, 255, 0.15)",
     },
-    "Intelligence Hub": {
-      bg: "rgba(168, 85, 247, 0.05)",
-      color: "#c084fc",
-      border: "1px solid rgba(168, 85, 247, 0.15)",
-    },
-    "Advanced Analytics": {
+    "Player & Matchup Lab": {
       bg: "rgba(16, 185, 129, 0.05)",
       color: "#10b981",
       border: "1px solid rgba(16, 185, 129, 0.15)",
     },
-    "Records & History": {
+    "Auctions & Value": {
+      bg: "rgba(168, 85, 247, 0.05)",
+      color: "#c084fc",
+      border: "1px solid rgba(168, 85, 247, 0.15)",
+    },
+    "History & Rivalries": {
       bg: "rgba(245, 158, 11, 0.05)",
       color: "#f59e0b",
       border: "1px solid rgba(245, 158, 11, 0.15)",
     },
-    Teams: {
+    Franchises: {
       bg: "rgba(244, 63, 94, 0.05)",
       color: "#fb7185",
       border: "1px solid rgba(244, 63, 94, 0.15)",
@@ -264,7 +259,7 @@ function Sidebar({ mobileOpen, handleDrawerToggle }) {
                   item.path === "/"
                     ? location.pathname === "/"
                     : location.pathname === item.path ||
-                      location.pathname.startsWith(item.path + "/");
+                    location.pathname.startsWith(item.path + "/");
                 return (
                   <ListItem
                     key={item.text}
@@ -350,15 +345,15 @@ function Sidebar({ mobileOpen, handleDrawerToggle }) {
               py: 0.75,
               px: 1.5,
               borderRadius: 2,
-              bgcolor: getHeaderCardStyles("Teams").bg,
-              border: getHeaderCardStyles("Teams").border,
+              bgcolor: getHeaderCardStyles("Franchises").bg,
+              border: getHeaderCardStyles("Franchises").border,
               textAlign: "center",
             }}
           >
             <Typography
               variant="overline"
               sx={{
-                color: getHeaderCardStyles("Teams").color,
+                color: getHeaderCardStyles("Franchises").color,
                 fontWeight: 800,
                 display: "block",
                 fontSize: "0.72rem",
@@ -366,7 +361,7 @@ function Sidebar({ mobileOpen, handleDrawerToggle }) {
                 lineHeight: 1.2,
               }}
             >
-              Teams
+              Franchises
             </Typography>
           </Box>
         )}

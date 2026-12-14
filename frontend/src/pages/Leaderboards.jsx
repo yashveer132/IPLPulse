@@ -1,10 +1,8 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import {
   Box,
   Typography,
   Paper,
-  Tabs,
-  Tab,
   Dialog,
   DialogTitle,
   DialogContent,
@@ -16,11 +14,17 @@ import {
   ListItemButton,
   IconButton,
   Chip,
+  LinearProgress,
+  Stack,
+  Button,
 } from "@mui/material";
 import LoadingCard from "../components/common/LoadingCard.jsx";
 import CloseIcon from "@mui/icons-material/Close";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useDynamicRecord } from "../hooks/useRecords.js";
+import { recordsApi } from "../api/recordsApi.js";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 import PageHeader from "../components/common/PageHeader.jsx";
 
 const RECORDS_CONFIG = [
@@ -69,6 +73,12 @@ const RECORDS_CONFIG = [
         title: "Highest Career Average",
         desc: "Min 30 innings batted.",
         icon: "📈",
+      },
+      {
+        id: "playoff-runs",
+        title: "Playoff Run Kings",
+        desc: "Most career runs in IPL Playoffs & Finals.",
+        icon: "🏆",
       },
     ],
   },
@@ -226,6 +236,12 @@ const RECORDS_CONFIG = [
         desc: "Striking with the new ball.",
         icon: "🌪️",
       },
+      {
+        id: "playoff-wickets",
+        title: "Playoff Wicket Kings",
+        desc: "Most career wickets in IPL Playoffs & Finals.",
+        icon: "🏆",
+      },
     ],
   },
   {
@@ -289,7 +305,7 @@ const RECORDS_CONFIG = [
       {
         id: "silent-assassin",
         title: "Silent Assassin",
-        desc: "Most runs scored with fewest boundaries.",
+        desc: "Highest % of runs scored without boundaries (min 1,000 runs).",
         icon: "🥷",
       },
       {
@@ -340,16 +356,53 @@ const RECORDS_CONFIG = [
         desc: "The longest wait for a century.",
         icon: "⏳",
       },
+      {
+        id: "most-pom",
+        title: "Most Player of the Match",
+        desc: "All-time biggest match-winners in IPL history.",
+        icon: "🌟",
+      },
+      {
+        id: "all-rounder-doubles",
+        title: "All-Rounder Match Doubles",
+        desc: "Most matches with 30+ runs & 2+ wickets.",
+        icon: "⚡",
+      },
+      {
+        id: "h2h-bunnies",
+        title: "Biggest IPL Bunnies",
+        desc: "Most times a bowler dismissed one batter.",
+        icon: "🐇",
+      },
+      {
+        id: "unluckiest-runouts",
+        title: "Unluckiest Run-Out Victims",
+        desc: "Batters run out the most times.",
+        icon: "🏃",
+      },
     ],
   },
 ];
 
+function parseNumericValue(val) {
+  if (typeof val === "number") return val;
+  if (!val) return 0;
+  const cleaned = String(val).replace(/[^0-9.-]/g, "");
+  const num = parseFloat(cleaned);
+  return Number.isNaN(num) ? 0 : num;
+}
+
 function RecordModal({ open, onClose, categoryId, record }) {
   const navigate = useNavigate();
-  const { data: recordData, isLoading } = useDynamicRecord(
+  const { data: recordData, isLoading, isError, refetch } = useDynamicRecord(
     open ? categoryId : null,
     open ? record?.id : null,
   );
+
+  const maxVal = useMemo(() => {
+    if (!Array.isArray(recordData) || recordData.length === 0) return 0;
+    return Math.max(...recordData.map((r) => parseNumericValue(r.value)), 0);
+  }, [recordData]);
 
   if (!record) return null;
 
@@ -423,6 +476,15 @@ function RecordModal({ open, onClose, categoryId, record }) {
             message="Analyzing player statistics and career standouts..."
             minHeight="250px"
           />
+        ) : isError ? (
+          <Box sx={{ p: 4, textAlign: "center" }}>
+            <Typography variant="body1" color="error.main" gutterBottom>
+              Failed to load leaderboard data.
+            </Typography>
+            <Button variant="outlined" size="small" onClick={() => refetch()}>
+              Retry
+            </Button>
+          </Box>
         ) : !recordData || recordData.length === 0 ? (
           <Box sx={{ p: 4, textAlign: "center" }}>
             <Typography variant="body1" color="text.secondary">
@@ -431,52 +493,95 @@ function RecordModal({ open, onClose, categoryId, record }) {
           </Box>
         ) : (
           <List disablePadding>
-            {recordData.map((item, index) => (
-              <ListItem key={item.player?.id || index} disablePadding divider>
-                <ListItemButton
-                  onClick={() => navigate(`/players/${item.player?.id}`)}
-                  sx={{ py: 2, "&:hover": { bgcolor: "action.hover" } }}
-                >
-                  <ListItemAvatar>
-                    <Avatar
+            {recordData.map((item, index) => {
+              const numVal = parseNumericValue(item.value);
+              const pct =
+                maxVal > 0 ? Math.min(100, Math.round((numVal / maxVal) * 100)) : 0;
+              return (
+                <ListItem key={item.player?.id || index} disablePadding divider>
+                  <ListItemButton
+                    onClick={() => navigate(`/players/${item.player?.id}`)}
+                    sx={{
+                      py: 1.75,
+                      px: 2.5,
+                      flexDirection: "column",
+                      alignItems: "stretch",
+                      gap: 1,
+                      "&:hover": { bgcolor: "rgba(99, 102, 241, 0.08)" },
+                    }}
+                  >
+                    <Box
                       sx={{
-                        bgcolor:
-                          index === 0
-                            ? "#f1c40f"
-                            : index === 1
-                              ? "#bdc3c7"
-                              : index === 2
-                                ? "#cd7f32"
-                                : "grey.200",
-                        color: index < 3 ? "black" : "text.primary",
-                        width: 36,
-                        height: 36,
-                        fontWeight: 800,
+                        display: "flex",
+                        alignItems: "center",
+                        width: "100%",
+                        gap: 1.5,
                       }}
                     >
-                      {index + 1}
-                    </Avatar>
-                  </ListItemAvatar>
-                  <ListItemText
-                    primary={
-                      <Typography variant="subtitle1" fontWeight={800}>
-                        {item.player?.name}
-                      </Typography>
-                    }
-                    secondary={item.context || ""}
-                  />
-                  <Box sx={{ textAlign: "right" }}>
-                    <Typography
-                      variant="h5"
-                      fontWeight={900}
-                      color="primary.main"
-                    >
-                      {item.value}
-                    </Typography>
-                  </Box>
-                </ListItemButton>
-              </ListItem>
-            ))}
+                      <ListItemAvatar sx={{ minWidth: 40 }}>
+                        <Avatar
+                          sx={{
+                            bgcolor:
+                              index === 0
+                                ? "#f1c40f"
+                                : index === 1
+                                  ? "#bdc3c7"
+                                  : index === 2
+                                    ? "#cd7f32"
+                                    : "rgba(255, 255, 255, 0.08)",
+                            color: index < 3 ? "#000" : "text.primary",
+                            width: 34,
+                            height: 34,
+                            fontSize: "0.9rem",
+                            fontWeight: 800,
+                          }}
+                        >
+                          {index + 1}
+                        </Avatar>
+                      </ListItemAvatar>
+                      <ListItemText
+                        primary={
+                          <Typography variant="subtitle1" fontWeight={800} noWrap>
+                            {getPlayerDisplayName(item.player)}
+                          </Typography>
+                        }
+                        secondary={item.context || ""}
+                        sx={{ my: 0, minWidth: 0 }}
+                      />
+                      <Box sx={{ textAlign: "right", flexShrink: 0 }}>
+                        <Typography
+                          variant="h6"
+                          fontWeight={900}
+                          color={index === 0 ? "#fbbf24" : "primary.main"}
+                        >
+                          {item.value}
+                        </Typography>
+                      </Box>
+                    </Box>
+                    {maxVal > 0 && (
+                      <LinearProgress
+                        variant="determinate"
+                        value={pct}
+                        sx={{
+                          height: 4,
+                          borderRadius: 2,
+                          bgcolor: "rgba(255,255,255,0.06)",
+                          "& .MuiLinearProgress-bar": {
+                            borderRadius: 2,
+                            bgcolor:
+                              index === 0
+                                ? "#fbbf24"
+                                : index < 3
+                                  ? "#38bdf8"
+                                  : "primary.main",
+                          },
+                        }}
+                      />
+                    )}
+                  </ListItemButton>
+                </ListItem>
+              );
+            })}
           </List>
         )}
       </DialogContent>
@@ -484,8 +589,31 @@ function RecordModal({ open, onClose, categoryId, record }) {
   );
 }
 
+const CATEGORY_ORDER = [
+  "unique",
+  "batting-career",
+  "power-hitting",
+  "bowling-career",
+  "batting-innings",
+  "batting-consistency",
+  "venue-records",
+  "fielding",
+];
+
+const CATEGORY_COLORS = {
+  unique: "#c084fc",
+  "batting-career": "#fb923c",
+  "power-hitting": "#facc15",
+  "bowling-career": "#a78bfa",
+  "batting-innings": "#f43f5e",
+  "batting-consistency": "#38bdf8",
+  "venue-records": "#34d399",
+  fielding: "#2dd4bf",
+};
+
 function Leaderboards() {
-  const [activeTab, setActiveTab] = useState(0);
+  const queryClient = useQueryClient();
+  const [selectedCategoryFilter, setSelectedCategoryFilter] = useState("all");
   const [selectedRecord, setSelectedRecord] = useState(null);
   const [selectedCategory, setSelectedCategory] = useState(null);
 
@@ -498,95 +626,246 @@ function Leaderboards() {
     setSelectedRecord(null);
   };
 
-  const activeCategory = RECORDS_CONFIG[activeTab];
+  const orderedCategories = useMemo(() => {
+    return [...RECORDS_CONFIG].sort(
+      (a, b) =>
+        CATEGORY_ORDER.indexOf(a.categoryId) -
+        CATEGORY_ORDER.indexOf(b.categoryId),
+    );
+  }, []);
+
+  const totalRecordCount = useMemo(
+    () => RECORDS_CONFIG.reduce((sum, cat) => sum + cat.records.length, 0),
+    [],
+  );
+
+  const visibleSections = useMemo(() => {
+    return selectedCategoryFilter === "all"
+      ? orderedCategories
+      : orderedCategories.filter(
+        (c) => c.categoryId === selectedCategoryFilter,
+      );
+  }, [orderedCategories, selectedCategoryFilter]);
 
   return (
-    <Box sx={{ mx: "auto", p: 2 }}>
+    <Box sx={{ maxWidth: 1240, mx: "auto", p: { xs: 2, sm: 3 } }}>
       <PageHeader
-        title="IPL Records Dashboard"
-        subtitle="Browse records and leading player standings in tournament history"
+        title="All-Time IPL Records Vault"
+        subtitle="Explore career milestones, single-season peaks, and rare statistical anomalies across IPL history"
       />
-
-      <Paper sx={{ mb: 4, borderRadius: 3, overflow: "hidden" }}>
-        <Tabs
-          value={activeTab}
-          onChange={(e, val) => setActiveTab(val)}
-          variant="scrollable"
-          scrollButtons="auto"
-          allowScrollButtonsMobile
-          centered={false}
-          sx={{
-            "& .MuiTab-root": { fontWeight: 700, fontSize: "1rem", py: 2 },
-            "& .MuiTabs-flexContainer": { justifyContent: "center" },
-          }}
-        >
-          {RECORDS_CONFIG.map((cat, idx) => (
-            <Tab key={cat.categoryId} label={cat.title} value={idx} />
-          ))}
-        </Tabs>
-      </Paper>
 
       <Box
         sx={{
-          display: "grid",
-          gridTemplateColumns: {
-            xs: "1fr",
-            sm: "1fr 1fr",
-            md: "1fr 1fr 1fr",
+          display: "flex",
+          gap: 1,
+          flexWrap: { xs: "nowrap", md: "wrap" },
+          overflowX: { xs: "auto", md: "visible" },
+          justifyContent: { xs: "flex-start", md: "center" },
+          pb: { xs: 1, md: 0 },
+          mb: 4,
+          "&::-webkit-scrollbar": { height: 4 },
+          "&::-webkit-scrollbar-thumb": {
+            bgcolor: "rgba(255,255,255,0.15)",
+            borderRadius: 2,
           },
-          gap: 3,
-          width: "100%",
-          maxWidth: "100%",
-          overflow: "hidden",
-          boxSizing: "border-box",
-          "& > *": { minWidth: 0 },
         }}
       >
-        {activeCategory.records.map((record) => (
-          <Paper
-            key={record.id}
-            onClick={() => handleOpenRecord(activeCategory.categoryId, record)}
-            sx={{
-              p: 3,
-              borderRadius: 4,
-              cursor: "pointer",
-              height: "100%",
-              transition: "all 0.2s",
-              border: "1px solid",
-              borderColor: "divider",
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              textAlign: "center",
-              "&:hover": {
-                transform: "translateY(-4px)",
-                boxShadow: 4,
-                borderColor: "primary.main",
-                bgcolor: "rgba(0,0,0,0.02)",
-              },
-            }}
-          >
-            <Typography
-              variant="h3"
-              mb={2}
+        <Chip
+          label={`All Records (${totalRecordCount})`}
+          clickable
+          onClick={() => setSelectedCategoryFilter("all")}
+          sx={{
+            flexShrink: 0,
+            fontWeight: 800,
+            px: 1,
+            bgcolor:
+              selectedCategoryFilter === "all"
+                ? "primary.main"
+                : "rgba(255,255,255,0.05)",
+            color: selectedCategoryFilter === "all" ? "#fff" : "text.secondary",
+            border: "1px solid",
+            borderColor:
+              selectedCategoryFilter === "all"
+                ? "primary.main"
+                : "rgba(255,255,255,0.1)",
+            "&:hover": {
+              bgcolor:
+                selectedCategoryFilter === "all"
+                  ? "primary.dark"
+                  : "rgba(255,255,255,0.1)",
+            },
+          }}
+        />
+        {orderedCategories.map((cat) => {
+          const isSelected = selectedCategoryFilter === cat.categoryId;
+          const accent = CATEGORY_COLORS[cat.categoryId] || "#6366f1";
+          return (
+            <Chip
+              key={cat.categoryId}
+              label={`${cat.title} (${cat.records.length})`}
+              clickable
+              onClick={() => setSelectedCategoryFilter(cat.categoryId)}
               sx={{
-                filter:
-                  record.icon === "🧢"
-                    ? "hue-rotate(145deg) saturate(3) brightness(0.9)"
-                    : "none",
+                flexShrink: 0,
+                fontWeight: 700,
+                bgcolor: isSelected ? `${accent}26` : "rgba(255,255,255,0.04)",
+                color: isSelected ? accent : "text.secondary",
+                border: "1px solid",
+                borderColor: isSelected ? accent : "rgba(255,255,255,0.08)",
+                "&:hover": {
+                  bgcolor: `${accent}18`,
+                  color: accent,
+                },
               }}
-            >
-              {record.icon}
-            </Typography>
-            <Typography variant="h6" fontWeight={800} gutterBottom>
-              {record.title}
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {record.desc}
-            </Typography>
-          </Paper>
-        ))}
+            />
+          );
+        })}
       </Box>
+
+      {visibleSections.length === 0 ? (
+        <Paper
+          sx={{
+            p: 5,
+            borderRadius: 4,
+            textAlign: "center",
+            bgcolor: "rgba(17, 24, 39, 0.5)",
+          }}
+        >
+          <Typography variant="h6" fontWeight={700} gutterBottom>
+            No matching records found
+          </Typography>
+          <Typography variant="body2" color="text.secondary">
+            Try clearing your search or switching back to &ldquo;All Records&rdquo;.
+          </Typography>
+        </Paper>
+      ) : (
+        <Stack spacing={5}>
+          {visibleSections.map((section) => {
+            const accent = CATEGORY_COLORS[section.categoryId] || "#6366f1";
+            return (
+              <Box key={section.categoryId}>
+                <Box
+                  sx={{
+                    display: "flex",
+                    alignItems: "center",
+                    justifyContent: "center",
+                    gap: 1.5,
+                    mb: 2.5,
+                    flexWrap: "wrap",
+                  }}
+                >
+                  <Typography
+                    variant="h5"
+                    fontWeight={800}
+                    sx={{ textAlign: "center" }}
+                  >
+                    {section.title}
+                  </Typography>
+                  <Chip
+                    label={`${section.records.length} records`}
+                    size="small"
+                    sx={{
+                      fontWeight: 700,
+                      fontSize: "0.72rem",
+                      bgcolor: `${accent}1A`,
+                      color: accent,
+                      border: `1px solid ${accent}40`,
+                    }}
+                  />
+                </Box>
+
+                <Box
+                  sx={{
+                    display: "grid",
+                    gridTemplateColumns: {
+                      xs: "1fr",
+                      sm: "repeat(2, 1fr)",
+                      md: "repeat(3, 1fr)",
+                    },
+                    gap: 2.5,
+                    width: "100%",
+                    boxSizing: "border-box",
+                    "& > *": { minWidth: 0 },
+                  }}
+                >
+                  {section.records.map((record) => (
+                    <Paper
+                      key={`${section.categoryId}-${record.id}`}
+                      onMouseEnter={() => {
+                        queryClient.prefetchQuery({
+                          queryKey: [
+                            "dynamicRecord",
+                            section.categoryId,
+                            record.id,
+                          ],
+                          queryFn: () =>
+                            recordsApi.getDynamicRecord(
+                              section.categoryId,
+                              record.id,
+                            ),
+                          staleTime: 30 * 60 * 1000,
+                        });
+                      }}
+                      onClick={() =>
+                        handleOpenRecord(section.categoryId, record)
+                      }
+                      sx={{
+                        p: 2.75,
+                        borderRadius: 4,
+                        cursor: "pointer",
+                        height: "100%",
+                        transition: "all 0.2s",
+                        border: "1px solid",
+                        borderColor: "divider",
+                        borderTop: `2px solid ${accent}`,
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        textAlign: "center",
+                        "&:hover": {
+                          transform: "translateY(-4px)",
+                          boxShadow: `0 10px 28px ${accent}24`,
+                          borderColor: accent,
+                          bgcolor: `${accent}0D`,
+                        },
+                      }}
+                    >
+                      <Typography
+                        variant="h3"
+                        mb={1.25}
+                        sx={{
+                          filter:
+                            record.icon === "🧢"
+                              ? "hue-rotate(145deg) saturate(3) brightness(0.9)"
+                              : "none",
+                        }}
+                      >
+                        {record.icon}
+                      </Typography>
+                      <Typography variant="h6" fontWeight={800} gutterBottom>
+                        {record.title}
+                      </Typography>
+                      <Typography
+                        variant="body2"
+                        color="text.secondary"
+                        sx={{ mb: 2, flexGrow: 1 }}
+                      >
+                        {record.desc}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        sx={{ fontWeight: 700, color: accent }}
+                      >
+                        View Top 20 Standings →
+                      </Typography>
+                    </Paper>
+                  ))}
+                </Box>
+              </Box>
+            );
+          })}
+        </Stack>
+      )}
 
       <RecordModal
         open={Boolean(selectedRecord)}

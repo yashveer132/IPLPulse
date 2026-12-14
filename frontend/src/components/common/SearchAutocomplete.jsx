@@ -112,30 +112,33 @@ function SearchAutocomplete({
           {...params}
           placeholder={placeholder}
           size={size}
-          InputProps={{
-            ...params.InputProps,
-            startAdornment: (
-              <InputAdornment position="start">
-                <SearchIcon color="action" />
-              </InputAdornment>
-            ),
-            endAdornment: (
-              <>
-                {isLoading ? (
-                  <LoadingCard compact size="small" transparent message="" />
-                ) : null}
-                {params.InputProps?.endAdornment}
-              </>
-            ),
-            sx: {
-              borderRadius: 4,
-              bgcolor: "background.paper",
-              ...sx.inputStyle,
+          slotProps={{
+            ...params.slotProps,
+            input: {
+              ...params.slotProps?.input,
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchIcon color="action" />
+                </InputAdornment>
+              ),
+              endAdornment: (
+                <>
+                  {isLoading ? (
+                    <LoadingCard compact size="small" transparent message="" />
+                  ) : null}
+                  {params.slotProps?.input?.endAdornment}
+                </>
+              ),
+              sx: {
+                borderRadius: 4,
+                bgcolor: "background.paper",
+                ...sx.inputStyle,
+              },
             },
-          }}
-          inputProps={{
-            ...params.inputProps,
-            "aria-label": "Search players and franchises",
+            htmlInput: {
+              ...params.slotProps?.htmlInput,
+              "aria-label": "Search players and franchises",
+            },
           }}
         />
       )}

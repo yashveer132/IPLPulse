@@ -3,7 +3,7 @@ import { getPrisma } from "../config/index.js";
 import { computeEliteFeatures } from "./seasonAdvanced.service.js";
 
 const seasonCache = new NodeCache({ stdTTL: 900, checkperiod: 120 });
-const intelligenceCache = new NodeCache({ stdTTL: 900, checkperiod: 120 });
+const intelligenceCache = new NodeCache({ stdTTL: 21600, checkperiod: 600 });
 
 export async function getSeasons() {
   if (seasonCache.has("all")) return seasonCache.get("all");
@@ -633,11 +633,11 @@ export async function getSeasonIntelligence(year) {
       worstRoiPurchase: formatEntry(worstRoi),
       highestSpendPurchase: highestSpend
         ? {
-            player: highestSpend.player,
-            franchise: highestSpend.franchise,
-            soldPrice: highestSpend.soldPrice,
-            basePrice: highestSpend.basePrice,
-          }
+          player: highestSpend.player,
+          franchise: highestSpend.franchise,
+          soldPrice: highestSpend.soldPrice,
+          basePrice: highestSpend.basePrice,
+        }
         : null,
       topSteals: steals,
       unsoldNotables: unsoldPlayers,
@@ -650,11 +650,11 @@ export async function getSeasonIntelligence(year) {
   const seasonMvp =
     mvpList.length > 0
       ? {
-          player: mvpList[0].player,
-          team: mvpList[0].team,
-          performanceScore: Math.round(mvpList[0].performanceScore * 100) / 100,
-          matches: mvpList[0].matches,
-        }
+        player: mvpList[0].player,
+        team: mvpList[0].team,
+        performanceScore: Math.round(mvpList[0].performanceScore * 100) / 100,
+        matches: mvpList[0].matches,
+      }
       : null;
 
   const superOversList = matches
@@ -714,32 +714,32 @@ export async function getSeasonIntelligence(year) {
     abandonedMatches,
     fastestFifty: bestSRInnings
       ? {
-          player: bestSRInnings.player,
-          runs: bestSRInnings.runsScored,
-          balls: bestSRInnings.ballsFaced,
-          sr: Math.round(bestSRInnings.sr),
-        }
+        player: bestSRInnings.player,
+        runs: bestSRInnings.runsScored,
+        balls: bestSRInnings.ballsFaced,
+        sr: Math.round(bestSRInnings.sr),
+      }
       : null,
     mostSixesInnings: mostSixesInnings
       ? {
-          player: mostSixesInnings.player,
-          sixes: mostSixesInnings.sixes,
-          runs: mostSixesInnings.runsScored,
-        }
+        player: mostSixesInnings.player,
+        sixes: mostSixesInnings.sixes,
+        runs: mostSixesInnings.runsScored,
+      }
       : null,
     mostEconomicalSpell: mostEconomicalSpell
       ? {
-          player: mostEconomicalSpell.player,
-          figures: `${mostEconomicalSpell.wickets}/${mostEconomicalSpell.runsConceded}`,
-          econ: Math.round(mostEconomicalSpell.econ * 100) / 100,
-        }
+        player: mostEconomicalSpell.player,
+        figures: `${mostEconomicalSpell.wickets}/${mostEconomicalSpell.runsConceded}`,
+        econ: Math.round(mostEconomicalSpell.econ * 100) / 100,
+      }
       : null,
     mostDotsInnings: mostDotsInnings
       ? {
-          player: mostDotsInnings.player,
-          dotBalls: mostDotsInnings.dotBalls,
-          figures: `${mostDotsInnings.wickets}/${mostDotsInnings.runsConceded}`,
-        }
+        player: mostDotsInnings.player,
+        dotBalls: mostDotsInnings.dotBalls,
+        figures: `${mostDotsInnings.wickets}/${mostDotsInnings.runsConceded}`,
+      }
       : null,
   };
 
@@ -758,44 +758,44 @@ export async function getSeasonIntelligence(year) {
     },
     champion: champion
       ? {
-          franchise: champion.franchise,
-          matchesWon: champion.matchesWon,
-          matchesPlayed: champion.matchesPlayed,
-        }
+        franchise: champion.franchise,
+        matchesWon: champion.matchesWon,
+        matchesPlayed: champion.matchesPlayed,
+      }
       : null,
     runnerUp: runnerUp
       ? {
-          franchise: runnerUp.franchise,
-          matchesWon: runnerUp.matchesWon,
-          matchesPlayed: runnerUp.matchesPlayed,
-        }
+        franchise: runnerUp.franchise,
+        matchesWon: runnerUp.matchesWon,
+        matchesPlayed: runnerUp.matchesPlayed,
+      }
       : null,
     orangeCap: orangeCapStat
       ? {
-          player: orangeCapStat.player,
-          team: orangeCapStat.team,
-          runs: orangeCapStat.totalRuns,
-          innings: orangeCapStat.innings,
-          average: orangeCapStat.average,
-          strikeRate: orangeCapStat.strikeRate,
-          fifties: orangeCapStat.fifties,
-          hundreds: orangeCapStat.hundreds,
-          highestScore: orangeCapStat.highestScore,
-          sixes: orangeCapStat.sixes,
-          fours: orangeCapStat.fours,
-        }
+        player: orangeCapStat.player,
+        team: orangeCapStat.team,
+        runs: orangeCapStat.totalRuns,
+        innings: orangeCapStat.innings,
+        average: orangeCapStat.average,
+        strikeRate: orangeCapStat.strikeRate,
+        fifties: orangeCapStat.fifties,
+        hundreds: orangeCapStat.hundreds,
+        highestScore: orangeCapStat.highestScore,
+        sixes: orangeCapStat.sixes,
+        fours: orangeCapStat.fours,
+      }
       : null,
     purpleCap: purpleCapStat
       ? {
-          player: purpleCapStat.player,
-          team: purpleCapStat.team,
-          wickets: purpleCapStat.totalWickets,
-          bestBowling: purpleCapStat.bestBowling,
-          economyRate: purpleCapStat.economyRate,
-          bowlingAvg: purpleCapStat.bowlingAvg,
-          dotBallPct: purpleCapStat.dotBallPct,
-          matches: purpleCapStat.matches,
-        }
+        player: purpleCapStat.player,
+        team: purpleCapStat.team,
+        wickets: purpleCapStat.totalWickets,
+        bestBowling: purpleCapStat.bestBowling,
+        economyRate: purpleCapStat.economyRate,
+        bowlingAvg: purpleCapStat.bowlingAvg,
+        dotBallPct: purpleCapStat.dotBallPct,
+        matches: purpleCapStat.matches,
+      }
       : null,
     topBatters,
     topBowlers,

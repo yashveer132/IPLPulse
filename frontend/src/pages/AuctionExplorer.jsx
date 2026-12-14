@@ -161,7 +161,7 @@ function AuctionExplorer() {
       label: "Player",
       align: "center",
       render: (_, row) => (
-        <Box display="flex" flexDirection="column" alignItems="center">
+        <Box sx={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
           <Typography variant="body2" fontWeight={600}>
             {row.player.name}
           </Typography>
@@ -244,10 +244,10 @@ function AuctionExplorer() {
         Season: row.season || "",
         Franchise: row.franchise
           ? getHistoricalTeamName(
-              row.franchise.shortName,
-              row.franchise.name,
-              row.season,
-            )
+            row.franchise.shortName,
+            row.franchise.name,
+            row.season,
+          )
           : "Unsold",
         "Sold Price": row.soldPrice ? row.soldPrice * 100000 : "",
         "Base Price": row.basePrice ? row.basePrice * 100000 : "",
@@ -554,14 +554,17 @@ function AuctionExplorer() {
                       fullWidth
                       variant="outlined"
                       placeholder="Search by player name..."
-                      InputProps={{
-                        ...params.InputProps,
-                        startAdornment: (
-                          <InputAdornment position="start">
-                            <SearchIcon color="primary" />
-                          </InputAdornment>
-                        ),
-                        sx: { borderRadius: 2, bgcolor: "background.paper" },
+                      slotProps={{
+                        ...params.slotProps,
+                        input: {
+                          ...params.slotProps?.input,
+                          startAdornment: (
+                            <InputAdornment position="start">
+                              <SearchIcon color="primary" />
+                            </InputAdornment>
+                          ),
+                          sx: { borderRadius: 2, bgcolor: "background.paper" },
+                        },
                       }}
                     />
                   )}

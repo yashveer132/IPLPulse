@@ -1,462 +1,343 @@
-import React, { useState, useEffect } from "react";
+import { useState, useMemo } from "react";
 import {
   Box,
   Typography,
-  Grid,
   Card,
   CardContent,
   CardActionArea,
-  Avatar,
   Chip,
-  Fade,
-  Slide,
-  IconButton,
-  useTheme,
+  Button,
+  Skeleton,
+  Tabs,
+  Tab,
+  Stack,
+  Divider,
+  Alert,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
 import SearchAutocomplete from "../components/common/SearchAutocomplete.jsx";
+import apiClient from "../api/apiClient.js";
+import { usePlatformSummary } from "../hooks/useAnalytics.js";
+import { useFranchises } from "../hooks/useFranchise.js";
+import { useSeasonLeaderboards } from "../hooks/useRecords.js";
+import { getPlayerDisplayName } from "../utils/playerHelpers.js";
 
-import EmojiObjectsIcon from "@mui/icons-material/EmojiObjects";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import ScienceIcon from "@mui/icons-material/Science";
 import AccountBalanceIcon from "@mui/icons-material/AccountBalance";
 import FormatListNumberedIcon from "@mui/icons-material/FormatListNumbered";
 import StadiumIcon from "@mui/icons-material/Stadium";
 import PersonIcon from "@mui/icons-material/Person";
-import GroupIcon from "@mui/icons-material/Group";
+import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
 import SwordsIcon from "@mui/icons-material/Hardware";
-import TipsAndUpdatesIcon from "@mui/icons-material/TipsAndUpdates";
-import ChevronLeftIcon from "@mui/icons-material/ChevronLeft";
-import ChevronRightIcon from "@mui/icons-material/ChevronRight";
+import CalendarMonthIcon from "@mui/icons-material/CalendarMonth";
+import DiamondIcon from "@mui/icons-material/Diamond";
+import EmojiEventsIcon from "@mui/icons-material/EmojiEvents";
+import BoltIcon from "@mui/icons-material/Bolt";
+import ArrowForwardIcon from "@mui/icons-material/ArrowForward";
 
-const ALL_INSIGHTS = [
-  {
-    icon: "🧠",
-    text: "CSK's home advantage (+12%) is the 2nd highest in IPL history.",
-  },
-  {
-    icon: "📈",
-    text: "Virat Kohli's 973 runs in the 2016 season remains the highest run aggregate in a single IPL edition.",
-  },
-  {
-    icon: "💰",
-    text: "Ruturaj Gaikwad generated 192x value relative to his auction cost for CSK.",
-  },
-  {
-    icon: "⚔️",
-    text: "MI vs CSK remains the most intense rivalry with 41 meetings and near-even results.",
-  },
-  {
-    icon: "💥",
-    text: "Chris Gayle's 175* against PWI in 2013 remains the highest individual score in T20 cricket.",
-  },
-  {
-    icon: "🎯",
-    text: "Amit Mishra holds the record for the most hat-tricks in IPL history with three.",
-  },
-  {
-    icon: "⚡",
-    text: "Lasith Malinga's career economy rate of 7.14 is the best among bowlers with over 150 IPL wickets.",
-  },
-  {
-    icon: "🏆",
-    text: "Sunil Narine is the only player to win the Most Valuable Player (MVP) award three times.",
-  },
-  {
-    icon: "🚀",
-    text: "Yashasvi Jaiswal holds the record for the fastest IPL fifty, reaching it in just 13 balls in 2023.",
-  },
-  {
-    icon: "🔥",
-    text: "Andre Russell holds the highest career strike rate in IPL history at over 174.",
-  },
-  {
-    icon: "🌪️",
-    text: "Kagiso Rabada reached 100 IPL wickets in the fewest matches (64).",
-  },
-  {
-    icon: "🥇",
-    text: "AB de Villiers has won the most 'Player of the Match' awards (25) in IPL history.",
-  },
-  {
-    icon: "🏰",
-    text: "Chennai Super Kings have qualified for the playoffs in 12 out of their 14 seasons played.",
-  },
-  {
-    icon: "👑",
-    text: "Rohit Sharma has won the IPL trophy six times as a player, the most by any individual.",
-  },
-  {
-    icon: "📊",
-    text: "Yuzvendra Chahal became the first bowler to take 200 wickets in the IPL.",
-  },
-  {
-    icon: "🏏",
-    text: "Harshal Patel took 32 wickets in 2021, equaling Dwayne Bravo's record for most wickets in a single season.",
-  },
-  {
-    icon: "🧤",
-    text: "MS Dhoni holds the record for the most dismissals by a wicketkeeper in IPL history.",
-  },
-  {
-    icon: "🔥",
-    text: "The highest successful run chase in IPL history is 262 by Punjab Kings against KKR in 2024.",
-  },
-  {
-    icon: "💸",
-    text: "Rajasthan Royals won the inaugural IPL in 2008 with the lowest franchise salary cap spend.",
-  },
-  {
-    icon: "🌟",
-    text: "Suresh Raina was the first player to cross 5000 runs in the IPL.",
-  },
-];
-
-const TRENDING_CARDS = [
-  {
-    title: "Most Dominant Franchise",
-    value: "CSK",
-    subtitle: "Dynasty Rating: 96.4",
-    badge: "95th percentile",
-    color: "#ffb300",
-  },
-  {
-    title: "Greatest Active Batter",
-    value: "Virat Kohli",
-    subtitle: "2024-2026 Peak",
-    badge: "GOAT Rank #1",
-    color: "#00e5ff",
-  },
-  {
-    title: "Best Auction Steal",
-    value: "Ruturaj Gaikwad",
-    subtitle: "₹0.2 Cr → Massive Value Created",
-    badge: "192x ROI",
-    color: "#00e676",
-  },
-  {
-    title: "Strongest Home Fortress",
-    value: "CSK",
-    subtitle: "Chepauk Stadium",
-    badge: "65% Win Rate",
-    color: "#ff1744",
-  },
-  {
-    title: "Most Destructive Finisher",
-    value: "Andre Russell",
-    subtitle: "Career Strike Rate: 174+",
-    badge: "99th percentile",
-    color: "#ab47bc",
-  },
-  {
-    title: "Smartest Auction Strategy",
-    value: "Rajasthan Royals",
-    subtitle: "2008 Inaugural Season",
-    badge: "Lowest Spend",
-    color: "#29b6f6",
-  },
-  {
-    title: "Highest Peak Bowler",
-    value: "Lasith Malinga",
-    subtitle: "Best Economy for 150+ Wickets",
-    badge: "Legend Rank",
-    color: "#ffca28",
-  },
-  {
-    title: "Fastest Rising Star",
-    value: "Yashasvi Jaiswal",
-    subtitle: "13-Ball Fifty Record",
-    badge: "Generational",
-    color: "#ef5350",
-  },
-];
+function getReadableColor(hex, fallback = "#38bdf8") {
+  if (!hex || typeof hex !== "string" || !hex.startsWith("#")) return fallback;
+  const clean = hex.replace("#", "");
+  const full =
+    clean.length === 3
+      ? clean
+        .split("")
+        .map((c) => c + c)
+        .join("")
+      : clean;
+  if (full.length !== 6) return fallback;
+  const r = parseInt(full.slice(0, 2), 16);
+  const g = parseInt(full.slice(2, 4), 16);
+  const b = parseInt(full.slice(4, 6), 16);
+  if ([r, g, b].some(Number.isNaN)) return fallback;
+  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+  if (luminance >= 0.42) return hex;
+  const mix = (ch) => Math.min(255, Math.round(ch + (255 - ch) * 0.62));
+  return `#${[mix(r), mix(g), mix(b)]
+    .map((v) => v.toString(16).padStart(2, "0"))
+    .join("")}`;
+}
 
 const MODULES = [
   {
     title: "Player Intelligence",
-    icon: <PersonIcon sx={{ fontSize: 40 }} />,
+    desc: "Career strike rates, economy trends, DNA profiles, and longevity across every IPL season.",
+    icon: <PersonIcon sx={{ fontSize: 36 }} />,
     path: "/analytics/player-intelligence",
-    desc: "Deep dive into player peaks, value, and DNA.",
     color: "#00e5ff",
   },
   {
-    title: "Franchise Intelligence",
-    icon: <GroupIcon sx={{ fontSize: 40 }} />,
-    path: "/analytics/franchise-intelligence",
-    desc: "Analyze franchise dynasty ratings and ROI.",
+    title: "Franchise Comparison",
+    desc: "Compare any two IPL franchises side-by-side across win rates, titles, and auction strategy.",
+    icon: <CompareArrowsIcon sx={{ fontSize: 36 }} />,
+    path: "/franchises/compare",
     color: "#ffb300",
   },
   {
-    title: "Rivalry Lab",
-    icon: <SwordsIcon sx={{ fontSize: 40 }} />,
+    title: "Rivalry Lab (H2H)",
+    desc: "Deep batter-vs-bowler matchup analytics, dismissal rates, and strike-rate dominance.",
+    icon: <SwordsIcon sx={{ fontSize: 36 }} />,
     path: "/analytics/head-to-head",
-    desc: "Head-to-head franchise and player battles.",
-    color: "#ff1744",
+    color: "#ff5252",
+  },
+  {
+    title: "Season Intelligence",
+    desc: "Explore any IPL edition from 2008 to present with standings, caps, and match highs.",
+    icon: <CalendarMonthIcon sx={{ fontSize: 36 }} />,
+    path: "/seasons/intelligence",
+    color: "#38bdf8",
   },
   {
     title: "Venue Mastery",
-    icon: <StadiumIcon sx={{ fontSize: 40 }} />,
+    desc: "Stadium-specific batting averages, bowling economy, and fortress win percentages.",
+    icon: <StadiumIcon sx={{ fontSize: 36 }} />,
     path: "/analytics/venue-mastery",
-    desc: "Discover pitch tendencies and home fortresses.",
-    color: "#00e676",
+    color: "#69f0ae",
   },
   {
-    title: "Auction Intelligence",
-    icon: <AccountBalanceIcon sx={{ fontSize: 40 }} />,
+    title: "Auction Explorer",
+    desc: "Filter historical IPL auction signings by season, franchise, role, and price.",
+    icon: <AccountBalanceIcon sx={{ fontSize: 36 }} />,
     path: "/players",
-    desc: "Track spending efficiency and historic steals.",
     color: "#b388ff",
   },
   {
-    title: "Legacy Leaderboards",
-    icon: <FormatListNumberedIcon sx={{ fontSize: 40 }} />,
-    path: "/rankings/leaderboards",
-    desc: "The ultimate GOAT rankings across eras.",
-    color: "#ff8a65",
+    title: "Player Value & ROI",
+    desc: "Discover which signings delivered the highest performance-per-crore return on investment.",
+    icon: <DiamondIcon sx={{ fontSize: 36 }} />,
+    path: "/analytics/player-value",
+    color: "#f472b6",
+  },
+  {
+    title: "Milestone Explorer",
+    desc: "Track fastest-to-milestone curves and career breakthroughs across IPL history.",
+    icon: <FormatListNumberedIcon sx={{ fontSize: 36 }} />,
+    path: "/analytics/milestone-explorer",
+    color: "#fb923c",
+  },
+  {
+    title: "IPL Flashpoints",
+    desc: "Interactive archive of defining controversies, rule changes, and turning-point moments.",
+    icon: <BoltIcon sx={{ fontSize: 36 }} />,
+    path: "/flashpoints",
+    color: "#facc15",
   },
 ];
 
-const FACTS = [
-  "Did you know? MS Dhoni has more matches for CSK than any player in franchise history.",
-  "Did you know? RCB's championship breakthrough came after 17 seasons.",
-  "Did you know? Chepauk produces one of the strongest spin advantages in IPL history.",
-  "Did you know? Virat Kohli is the only player to score over 900 runs in a single IPL season (973).",
-  "Did you know? Amit Mishra has three IPL hat-tricks, the most by any bowler.",
-  "Did you know? Sunil Narine is the only player to win MVP three times.",
-  "Did you know? Chris Gayle's 175* featured a record 17 sixes in one innings.",
-  "Did you know? Yashasvi Jaiswal holds the record for the fastest IPL fifty, off just 13 balls.",
-  "Did you know? Lasith Malinga was the first bowler to take 150 and 170 wickets in the IPL.",
-  "Did you know? AB de Villiers has won the 'Player of the Match' award 25 times.",
-  "Did you know? Bhuvneshwar Kumar won the Purple Cap in two consecutive seasons (2016, 2017).",
-  "Did you know? The lowest total successfully defended in IPL history is 116 by CSK against KXIP in 2009.",
-  "Did you know? Piyush Chawla has bowled the most dot balls in IPL history.",
-];
-
-const AutoScrollCarousel = ({ children, speed = 0.5 }) => {
-  const scrollRef = React.useRef(null);
-  const [isHovered, setIsHovered] = React.useState(false);
-  const [isDragging, setIsDragging] = React.useState(false);
-  const [startX, setStartX] = React.useState(0);
-  const [scrollLeft, setScrollLeft] = React.useState(0);
-  const [isMobile, setIsMobile] = React.useState(false);
-  const [showLeftArrow, setShowLeftArrow] = React.useState(false);
-  const [showRightArrow, setShowRightArrow] = React.useState(true);
-
-  React.useEffect(() => {
-    const handleResize = () => {
-      setIsMobile(window.innerWidth < 768 || "ontouchstart" in window);
-    };
-    handleResize();
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
-  }, []);
-
-  React.useEffect(() => {
-    if (isMobile) return;
-    let animationFrameId;
-    const scroll = () => {
-      if (scrollRef.current && !isHovered && !isDragging) {
-        scrollRef.current.scrollLeft += speed;
-        const maxScroll =
-          scrollRef.current.scrollWidth - scrollRef.current.clientWidth;
-        if (scrollRef.current.scrollLeft >= maxScroll - 1) {
-          scrollRef.current.scrollLeft = 0;
-        }
-      }
-      animationFrameId = requestAnimationFrame(scroll);
-    };
-    animationFrameId = requestAnimationFrame(scroll);
-    return () => cancelAnimationFrame(animationFrameId);
-  }, [isHovered, isDragging, speed, isMobile]);
-
-  const handleScroll = () => {
-    if (scrollRef.current) {
-      const { scrollLeft, scrollWidth, clientWidth } = scrollRef.current;
-      setShowLeftArrow(scrollLeft > 10);
-      setShowRightArrow(scrollLeft < scrollWidth - clientWidth - 10);
-    }
-  };
-
-  const handleMouseDown = (e) => {
-    if (isMobile) return;
-    setIsDragging(true);
-    setStartX(e.pageX - scrollRef.current.offsetLeft);
-    setScrollLeft(scrollRef.current.scrollLeft);
-  };
-  const handleMouseLeave = () => {
-    if (isMobile) return;
-    setIsDragging(false);
-    setIsHovered(false);
-  };
-  const handleMouseUp = () => {
-    if (isMobile) return;
-    setIsDragging(false);
-  };
-  const handleMouseMove = (e) => {
-    if (!isDragging || isMobile) return;
-    e.preventDefault();
-    const x = e.pageX - scrollRef.current.offsetLeft;
-    const walk = (x - startX) * 1.5;
-    scrollRef.current.scrollLeft = scrollLeft - walk;
-  };
-
-  const handleArrowClick = (direction) => {
-    if (scrollRef.current) {
-      const cardWidth = isMobile ? 260 : 300;
-      const scrollAmount = cardWidth + 24;
-      scrollRef.current.scrollBy({
-        left: direction === "left" ? -scrollAmount : scrollAmount,
-        behavior: "smooth",
-      });
-    }
-  };
-
-  return (
-    <Box sx={{ position: "relative", width: "100%", px: { xs: 1, sm: 0 } }}>
-      {isMobile && showLeftArrow && (
-        <IconButton
-          onClick={() => handleArrowClick("left")}
-          sx={{
-            position: "absolute",
-            left: { xs: 0, sm: -20 },
-            top: "50%",
-            transform: "translateY(-50%)",
-            zIndex: 10,
-            bgcolor: "rgba(255, 23, 68, 0.85)",
-            backdropFilter: "blur(8px)",
-            border: "1px solid rgba(255, 255, 255, 0.15)",
-            color: "#ffffff",
-            width: { xs: 36, sm: 40 },
-            height: { xs: 36, sm: 40 },
-            transition: "all 0.2s ease-in-out",
-            "&:hover": {
-              bgcolor: "#ff1744",
-              borderColor: "#ffffff",
-              color: "#ffffff",
-              transform: "translateY(-50%) scale(1.1)",
-            },
-          }}
-        >
-          <ChevronLeftIcon />
-        </IconButton>
-      )}
-
-      <Box
-        ref={scrollRef}
-        onScroll={handleScroll}
-        onMouseEnter={() => !isMobile && setIsHovered(true)}
-        onMouseLeave={handleMouseLeave}
-        onMouseDown={handleMouseDown}
-        onMouseUp={handleMouseUp}
-        onMouseMove={handleMouseMove}
-        sx={{
-          display: "flex",
-          gap: 3,
-          overflowX: "auto",
-          cursor: isMobile ? "default" : isDragging ? "grabbing" : "grab",
-          "&::-webkit-scrollbar": { display: "none" },
-          scrollbarWidth: "none",
-          userSelect: "none",
-          py: 2,
-          px: { xs: 1, sm: 0 },
-          scrollSnapType: { xs: "x mandatory", sm: "none" },
-          scrollBehavior: "smooth",
-        }}
-      >
-        {React.Children.map(children, (child) => {
-          if (React.isValidElement(child)) {
-            return React.cloneElement(child, {
-              sx: {
-                ...child.props.sx,
-                scrollSnapAlign: { xs: "center", sm: "none" },
-                scrollSnapStop: { xs: "always", sm: "normal" },
-              },
-            });
-          }
-          return child;
-        })}
-      </Box>
-
-      {isMobile && showRightArrow && (
-        <IconButton
-          onClick={() => handleArrowClick("right")}
-          sx={{
-            position: "absolute",
-            right: { xs: 0, sm: -20 },
-            top: "50%",
-            transform: "translateY(-50%)",
-            zIndex: 10,
-            bgcolor: "rgba(255, 23, 68, 0.85)",
-            backdropFilter: "blur(8px)",
-            border: "1px solid rgba(255, 255, 255, 0.15)",
-            color: "#ffffff",
-            width: { xs: 36, sm: 40 },
-            height: { xs: 36, sm: 40 },
-            transition: "all 0.2s ease-in-out",
-            "&:hover": {
-              bgcolor: "#ff1744",
-              borderColor: "#ffffff",
-              color: "#ffffff",
-              transform: "translateY(-50%) scale(1.1)",
-            },
-          }}
-        >
-          <ChevronRightIcon />
-        </IconButton>
-      )}
-    </Box>
-  );
-};
-
-function shuffleArray(array) {
-  const shuffled = [...array];
-  for (let i = shuffled.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-  }
-  return shuffled;
-}
-
 function Dashboard() {
   const navigate = useNavigate();
-  const theme = useTheme();
-  const [factIndex, setFactIndex] = useState(0);
-  const [insightIndex, setInsightIndex] = useState(0);
-  const [shuffledInsights, setShuffledInsights] = useState([]);
-  const [slideIn, setSlideIn] = useState(true);
+  const [leaderTab, setLeaderTab] = useState(0);
 
-  useEffect(() => {
-    setShuffledInsights(shuffleArray(ALL_INSIGHTS));
-  }, []);
+  const {
+    data: summary,
+    isLoading: loadingSummary,
+    isError: errorSummary,
+    refetch: refetchSummary,
+  } = usePlatformSummary();
+  const {
+    data: franchises = [],
+    isLoading: loadingFranchises,
+    isError: errorFranchises,
+    refetch: refetchFranchises,
+  } = useFranchises();
+  const {
+    data: leaderboards,
+    isLoading: loadingLeaderboards,
+    isError: errorLeaderboards,
+    refetch: refetchLeaderboards,
+  } = useSeasonLeaderboards();
+  const {
+    data: flashpoints = [],
+    isLoading: loadingFlashpoints,
+    isError: errorFlashpoints,
+    refetch: refetchFlashpoints,
+  } = useQuery({
+    queryKey: ["flashpoints", "home"],
+    queryFn: () => apiClient.get("/flashpoints"),
+    staleTime: 30 * 60 * 1000,
+  });
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setFactIndex((prev) => (prev + 1) % FACTS.length);
-    }, 6000);
-    return () => clearInterval(interval);
-  }, []);
+  const hasApiError =
+    errorSummary || errorFranchises || errorLeaderboards || errorFlashpoints;
 
-  useEffect(() => {
-    if (shuffledInsights.length === 0) return;
-    const interval = setInterval(() => {
-      setSlideIn(false);
-      setTimeout(() => {
-        setInsightIndex((prev) => (prev + 4) % shuffledInsights.length);
-        setSlideIn(true);
-      }, 500);
-    }, 7000);
-    return () => clearInterval(interval);
-  }, [shuffledInsights]);
+  const handleRetryAll = () => {
+    if (errorSummary) refetchSummary();
+    if (errorFranchises) refetchFranchises();
+    if (errorLeaderboards) refetchLeaderboards();
+    if (errorFlashpoints) refetchFlashpoints();
+  };
 
-  const currentInsights =
-    shuffledInsights.length > 0
-      ? [
-        shuffledInsights[insightIndex % shuffledInsights.length],
-        shuffledInsights[(insightIndex + 1) % shuffledInsights.length],
-        shuffledInsights[(insightIndex + 2) % shuffledInsights.length],
-        shuffledInsights[(insightIndex + 3) % shuffledInsights.length],
-      ]
-      : [];
+  const sortedFranchises = useMemo(() => {
+    return [...franchises].sort((a, b) => {
+      const titlesDiff = (b.titleYears?.length || 0) - (a.titleYears?.length || 0);
+      if (titlesDiff !== 0) return titlesDiff;
+      return (b.winPct || 0) - (a.winPct || 0);
+    });
+  }, [franchises]);
+
+  const spotlightCards = useMemo(() => {
+    const cards = [];
+
+    const topRunSeason = leaderboards?.mostRuns?.[0];
+    if (topRunSeason?.player) {
+      cards.push({
+        badge: `${topRunSeason.season} Orange Peak`,
+        title: "Single-Season Run Record",
+        value: `${topRunSeason.totalRuns} Runs`,
+        subtitle: `${getPlayerDisplayName(topRunSeason.player)} (${topRunSeason.team})`,
+        color: "#fb923c",
+        path: `/players/${topRunSeason.player.id}`,
+      });
+    }
+
+    const topWicketSeason = leaderboards?.mostWickets?.[0];
+    if (topWicketSeason?.player) {
+      cards.push({
+        badge: `${topWicketSeason.season} Purple Peak`,
+        title: "Single-Season Wicket Record",
+        value: `${topWicketSeason.totalWickets} Wkts`,
+        subtitle: `${getPlayerDisplayName(topWicketSeason.player)} (${topWicketSeason.team})`,
+        color: "#a78bfa",
+        path: `/players/${topWicketSeason.player.id}`,
+      });
+    }
+
+    const topHighScore = leaderboards?.highestScore?.[0];
+    if (topHighScore?.player) {
+      cards.push({
+        badge: `${topHighScore.season} Knock`,
+        title: "Highest Individual Score",
+        value: `${topHighScore.highestScore}`,
+        subtitle: `${getPlayerDisplayName(topHighScore.player)} (${topHighScore.team})`,
+        color: "#f43f5e",
+        path: `/players/${topHighScore.player.id}`,
+      });
+    }
+
+    const mostTitlesFranchise = [...sortedFranchises].sort(
+      (a, b) => (b.titleYears?.length || 0) - (a.titleYears?.length || 0),
+    )[0];
+    if (mostTitlesFranchise && mostTitlesFranchise.titleYears?.length > 0) {
+      const readableColor = getReadableColor(
+        mostTitlesFranchise.color,
+        "#fbbf24",
+      );
+      cards.push({
+        badge: "Championships",
+        title: "Most IPL Titles",
+        value: `${mostTitlesFranchise.titleYears.length} Titles`,
+        subtitle: `${mostTitlesFranchise.shortName} (${mostTitlesFranchise.titleYears.join(", ")})`,
+        color: readableColor,
+        path: `/franchises/${mostTitlesFranchise.shortName}`,
+      });
+    }
+
+    const topWinRateFranchise = [...franchises]
+      .filter((f) => f.totalMatchesPlayed > 0)
+      .sort((a, b) => (b.winPct || 0) - (a.winPct || 0))[0];
+    if (topWinRateFranchise) {
+      const readableColor = getReadableColor(
+        topWinRateFranchise.color,
+        "#34d399",
+      );
+      cards.push({
+        badge: `${topWinRateFranchise.totalMatchesPlayed} Matches`,
+        title: "Highest Win Rate",
+        value: `${topWinRateFranchise.shortName} • ${topWinRateFranchise.winPct}%`,
+        subtitle: `${topWinRateFranchise.totalMatchesWon} wins in ${topWinRateFranchise.totalMatchesPlayed} matches`,
+        color: readableColor,
+        path: `/franchises/${topWinRateFranchise.shortName}`,
+      });
+    }
+
+    const topSixes = leaderboards?.mostSixes?.[0];
+    if (topSixes?.player) {
+      cards.push({
+        badge: `${topSixes.season} Power`,
+        title: "Most Sixes in a Season",
+        value: `${topSixes.sixes} Sixes`,
+        subtitle: `${getPlayerDisplayName(topSixes.player)} (${topSixes.team})`,
+        color: "#38bdf8",
+        path: `/players/${topSixes.player.id}`,
+      });
+    }
+
+    const topSR = leaderboards?.highestStrikeRate?.[0];
+    if (topSR?.player) {
+      cards.push({
+        badge: `${topSR.season} Impact`,
+        title: "Peak Season Strike Rate",
+        value: `${Number(topSR.strikeRate).toFixed(1)} SR`,
+        subtitle: `${getPlayerDisplayName(topSR.player)} (${topSR.totalRuns} runs)`,
+        color: "#facc15",
+        path: `/players/${topSR.player.id}`,
+      });
+    }
+
+    const bestEcon = leaderboards?.bestEconomy?.[0];
+    if (bestEcon?.player) {
+      cards.push({
+        badge: `${bestEcon.season} Control`,
+        title: "Best Season Economy",
+        value: `${Number(bestEcon.economyRate).toFixed(2)} Econ`,
+        subtitle: `${getPlayerDisplayName(bestEcon.player)} (${bestEcon.totalWickets} wkts)`,
+        color: "#2dd4bf",
+        path: `/players/${bestEcon.player.id}`,
+      });
+    }
+
+    return cards;
+  }, [leaderboards, franchises, sortedFranchises]);
+
+  const featuredFlashpoints = useMemo(() => {
+    if (!Array.isArray(flashpoints)) return [];
+    return [...flashpoints]
+      .sort((a, b) => (b.severity || 0) - (a.severity || 0))
+      .slice(0, 3);
+  }, [flashpoints]);
+
+  const topLeadersList = useMemo(() => {
+    if (!leaderboards) return [];
+    const list =
+      leaderTab === 0
+        ? leaderboards.mostRuns || []
+        : leaderboards.mostWickets || [];
+    return list.slice(0, 5);
+  }, [leaderboards, leaderTab]);
+
+  const summaryItems = [
+    {
+      label: "Seasons Covered",
+      value: summary?.seasonsCovered,
+      color: "#38bdf8",
+      path: "/seasons/intelligence",
+    },
+    {
+      label: "Matches Analyzed",
+      value: summary?.totalMatches,
+      color: "#69f0ae",
+    },
+    {
+      label: "Venues Covered",
+      value: summary?.totalVenues,
+      color: "#f472b6",
+      path: "/analytics/venue-mastery",
+    },
+    {
+      label: "Records Tracked",
+      value: "50+",
+      color: "#c084fc",
+      path: "/rankings/leaderboards",
+    },
+    {
+      label: "Franchises",
+      value: summary?.totalFranchises,
+      color: "#ffb300",
+      path: "/franchises/compare",
+    },
+  ];
 
   return (
     <Box
@@ -464,33 +345,34 @@ function Dashboard() {
         minHeight: "100vh",
         bgcolor: "background.default",
         color: "text.primary",
-        pb: 10,
+        pb: 8,
       }}
     >
       <Box
         sx={{
-          pt: { xs: 3, sm: 4, md: 5 },
-          pb: { xs: 3, sm: 4, md: 5 },
-          px: 2,
+          pt: { xs: 4, sm: 5, md: 6 },
+          pb: { xs: 4, sm: 5, md: 6 },
+          px: { xs: 2, sm: 3 },
           textAlign: "center",
           position: "relative",
           overflow: "hidden",
+          borderBottom: "1px solid rgba(255,255,255,0.08)",
           backgroundImage:
-            "linear-gradient(to bottom, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.55) 100%), url(https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=2000&auto=format&fit=crop)",
+            "linear-gradient(to bottom, rgba(10,14,26,0.92) 0%, rgba(10,14,26,0.78) 60%, rgba(10,14,26,0.98) 100%), url(https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=2000&auto=format&fit=crop)",
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
       >
-        <Box
-          sx={{ position: "relative", zIndex: 1, maxWidth: 800, mx: "auto" }}
-        >
+        <Box sx={{ position: "relative", zIndex: 1, maxWidth: 880, mx: "auto" }}>
           <Typography
             variant="h1"
             sx={{
-              mb: 0.5,
-              fontSize: "clamp(1.8rem, 5vw + 0.5rem, 4.5rem)",
+              mb: 1,
+              fontSize: "clamp(2.1rem, 5vw + 0.5rem, 4.25rem)",
+              fontWeight: 800,
               color: "#fff",
-              textShadow: "0 4px 20px rgba(0,0,0,0.5)",
+              letterSpacing: "-0.02em",
+              textShadow: "0 4px 20px rgba(0,0,0,0.6)",
             }}
           >
             IPLPulse
@@ -498,142 +380,344 @@ function Dashboard() {
           <Typography
             variant="h6"
             sx={{
-              mb: 0,
+              mb: 3,
               fontWeight: 400,
-              color: "rgba(255,255,255,0.85)",
-              textShadow: "0 2px 10px rgba(0,0,0,0.5)",
-              fontSize: { xs: "0.95rem", sm: "1.1rem", md: "1.25rem" },
+              color: "rgba(255,255,255,0.82)",
+              fontSize: { xs: "0.95rem", sm: "1.1rem", md: "1.2rem" },
+              maxWidth: 640,
+              mx: "auto",
             }}
           >
-            Advanced IPL Performance Metrics & Franchise Intelligence
+            Ball-by-ball performance intelligence, auction ROI, head-to-head
+            rivalries, and franchise analytics.
           </Typography>
+
+          <Box
+            sx={{
+              display: "flex",
+              justifyContent: "center",
+              mb: 4,
+              px: { xs: 0, sm: 2 },
+            }}
+          >
+            <SearchAutocomplete
+              size="medium"
+              placeholder="Search any player or franchise (e.g. Virat Kohli, CSK, Bumrah)..."
+              sx={{
+                maxWidth: { xs: "100%", sm: 540 },
+                bgcolor: "rgba(17, 24, 39, 0.88)",
+                borderRadius: 2,
+                backdropFilter: "blur(10px)",
+                "& .MuiOutlinedInput-root": {
+                  borderRadius: 2,
+                },
+              }}
+            />
+          </Box>
+
+          <Box
+            sx={{
+              display: "flex",
+              flexWrap: "wrap",
+              justifyContent: "center",
+              gap: { xs: 1.5, sm: 2 },
+              maxWidth: 860,
+              mx: "auto",
+            }}
+          >
+            {summaryItems.map((item) => (
+              <Box
+                key={item.label}
+                onClick={() => item.path && navigate(item.path)}
+                sx={{
+                  flex: { xs: "1 1 140px", sm: "1 1 150px" },
+                  maxWidth: { xs: "calc(50% - 6px)", sm: 165 },
+                  p: { xs: 1.5, sm: 2 },
+                  borderRadius: 2,
+                  bgcolor: "rgba(17, 24, 39, 0.72)",
+                  border: "1px solid rgba(255,255,255,0.08)",
+                  backdropFilter: "blur(8px)",
+                  cursor: item.path ? "pointer" : "default",
+                  transition: "transform 0.2s, border-color 0.2s",
+                  "&:hover": item.path
+                    ? {
+                        transform: "translateY(-2px)",
+                        borderColor: item.color,
+                      }
+                    : {},
+                }}
+              >
+                {loadingSummary ? (
+                  <Skeleton
+                    variant="text"
+                    width="60%"
+                    height={32}
+                    sx={{ mx: "auto" }}
+                  />
+                ) : (
+                  <Typography
+                    variant="h5"
+                    sx={{
+                      fontWeight: 800,
+                      color: item.color,
+                      fontSize: { xs: "1.15rem", sm: "1.45rem" },
+                    }}
+                  >
+                    {item.value ?? "—"}
+                  </Typography>
+                )}
+                <Typography
+                  variant="caption"
+                  color="text.secondary"
+                  sx={{
+                    textTransform: "uppercase",
+                    letterSpacing: 0.8,
+                    fontSize: { xs: "0.65rem", sm: "0.72rem" },
+                  }}
+                >
+                  {item.label}
+                </Typography>
+              </Box>
+            ))}
+          </Box>
         </Box>
       </Box>
 
-      <Box sx={{ maxWidth: 1200, mx: "auto", px: 3, mt: 2.5 }}>
-        <Box sx={{ mb: 4.5, overflow: "hidden" }}>
-          <Typography
-            variant="h6"
+      <Box sx={{ maxWidth: 1240, mx: "auto", px: { xs: 2, sm: 3 }, mt: 4 }}>
+        {hasApiError && (
+          <Alert
+            severity="warning"
+            sx={{ mb: 3, borderRadius: 2 }}
+            action={
+              <Button color="inherit" size="small" onClick={handleRetryAll}>
+                Retry
+              </Button>
+            }
+          >
+            Some live IPL data failed to load. Please check your connection and
+            retry.
+          </Alert>
+        )}
+        <Box sx={{ mb: 5 }}>
+          <Box
             sx={{
-              mb: 3,
+              display: "flex",
+              flexDirection: "column",
+              alignItems: "center",
+              justifyContent: "center",
+              textAlign: "center",
+              mb: 2.5,
+              gap: 0.5,
+            }}
+          >
+            <Typography
+              variant="overline"
+              color="text.secondary"
+              sx={{
+                fontWeight: 700,
+                letterSpacing: 1.5,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                gap: 1,
+              }}
+            >
+              <EmojiEventsIcon fontSize="small" color="secondary" /> Jump to a
+              Franchise
+            </Typography>
+            <Button
+              size="small"
+              endIcon={<ArrowForwardIcon fontSize="small" />}
+              onClick={() => navigate("/franchises/compare")}
+            >
+              Compare Any Two
+            </Button>
+          </Box>
+
+          <Box
+            sx={{
+              display: "flex",
+              gap: 1.5,
+              justifyContent: { xs: "flex-start", md: "center" },
+              overflowX: { xs: "auto", md: "visible" },
+              flexWrap: { xs: "nowrap", md: "wrap" },
+              pb: { xs: 1, md: 0 },
+              scrollSnapType: { xs: "x mandatory", md: "none" },
+              "&::-webkit-scrollbar": { height: 5 },
+              "&::-webkit-scrollbar-thumb": {
+                bgcolor: "rgba(255,255,255,0.15)",
+                borderRadius: 3,
+              },
+            }}
+          >
+            {loadingFranchises
+              ? Array.from({ length: 8 }).map((_, idx) => (
+                <Skeleton
+                  key={idx}
+                  variant="rounded"
+                  width={130}
+                  height={56}
+                  sx={{ flexShrink: 0, borderRadius: 2 }}
+                />
+              ))
+              : sortedFranchises.map((f) => {
+                const accentColor = getReadableColor(f.color, "#6366f1");
+                return (
+                  <Card
+                    key={f.id}
+                    sx={{
+                      flexShrink: 0,
+                      minWidth: { xs: 135, sm: 145 },
+                      scrollSnapAlign: "start",
+                      borderLeft: `3px solid ${accentColor}`,
+                      transition: "transform 0.2s, border-color 0.2s",
+                      "&:hover": {
+                        transform: "translateY(-2px)",
+                        borderColor: accentColor,
+                      },
+                    }}
+                  >
+                    <CardActionArea
+                      onClick={() => navigate(`/franchises/${f.shortName}`)}
+                      sx={{ p: 1.25 }}
+                    >
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          justifyContent: "space-between",
+                          mb: 0.25,
+                        }}
+                      >
+                        <Typography
+                          variant="subtitle2"
+                          sx={{ fontWeight: 800, color: accentColor }}
+                        >
+                          {f.shortName}
+                        </Typography>
+                        {f.titleYears?.length > 0 && (
+                          <Chip
+                            label={`${f.titleYears.length}★`}
+                            size="small"
+                            sx={{
+                              height: 18,
+                              fontSize: "0.65rem",
+                              fontWeight: 700,
+                              bgcolor: "rgba(245, 158, 11, 0.16)",
+                              color: "#fbbf24",
+                            }}
+                          />
+                        )}
+                      </Box>
+                      <Typography variant="caption" color="text.secondary">
+                        {f.totalMatchesPlayed > 0
+                          ? `${f.winPct}% Win Rate`
+                          : "Historical"}
+                      </Typography>
+                    </CardActionArea>
+                  </Card>
+                );
+              })}
+          </Box>
+        </Box>
+
+        <Box sx={{ mb: 5 }}>
+          <Typography
+            variant="overline"
+            color="text.secondary"
+            sx={{
+              fontWeight: 700,
+              letterSpacing: 1.5,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              textAlign: "center",
               gap: 1,
-              color: "text.secondary",
-              textTransform: "uppercase",
-              letterSpacing: { xs: 1.2, sm: 2 },
-              fontSize: { xs: "0.75rem", sm: "0.85rem" },
-              whiteSpace: "nowrap",
+              mb: 2.5,
             }}
           >
-            <TipsAndUpdatesIcon fontSize="small" color="primary" /> Discovery
-            Feed
+            <TrendingUpIcon fontSize="small" color="secondary" /> Live Record
+            Spotlights
           </Typography>
-          <AutoScrollCarousel speed={0.5}>
-            {[...ALL_INSIGHTS, ...ALL_INSIGHTS].map(
-              (insight, idx) => (
+
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, 1fr)",
+                md: "repeat(4, 1fr)",
+              },
+              gap: 2,
+            }}
+          >
+            {loadingLeaderboards || loadingFranchises
+              ? Array.from({ length: 8 }).map((_, idx) => (
+                <Skeleton
+                  key={idx}
+                  variant="rounded"
+                  height={145}
+                  sx={{ borderRadius: 2 }}
+                />
+              ))
+              : spotlightCards.map((card, idx) => (
                 <Card
                   key={idx}
                   sx={{
-                    width: { xs: "100%", sm: 300 },
-                    minWidth: { xs: 260, sm: 280 },
-                    maxWidth: { xs: 280, sm: 300 },
-                    flexShrink: 0,
-                    bgcolor: "rgba(0, 229, 255, 0.02)",
-                    borderColor: "rgba(0, 229, 255, 0.1)",
+                    position: "relative",
+                    borderTop: `2px solid ${card.color}`,
+                    transition: "transform 0.2s, box-shadow 0.2s",
                     "&:hover": {
-                      transform: "translateY(-4px)",
-                      borderColor: "rgba(0, 229, 255, 0.3)",
+                      transform: "translateY(-3px)",
+                      boxShadow: `0 8px 24px ${card.color}22`,
+                      "& .deep-dive": { opacity: 1 },
                     },
                   }}
                 >
-                  <CardContent
-                    sx={{
-                      display: "flex",
-                      flexDirection: "column",
-                      alignItems: "center",
-                      textAlign: "center",
-                    }}
+                  <CardActionArea
+                    onClick={() => navigate(card.path)}
+                    sx={{ height: "100%", p: 2 }}
                   >
-                    <Typography
-                      variant="h5"
-                      sx={{ mb: 1, textAlign: "center" }}
-                    >
-                      {insight?.icon}
-                    </Typography>
-                    <Typography
-                      variant="body2"
-                      color="text.secondary"
-                      sx={{ lineHeight: 1.6, textAlign: "center" }}
-                    >
-                      {insight?.text}
-                    </Typography>
-                  </CardContent>
-                </Card>
-              ),
-            )}
-          </AutoScrollCarousel>
-        </Box>
-
-        <Box sx={{ mb: 4.5 }}>
-          <Typography
-            variant="h6"
-            sx={{
-              mb: 3,
-              display: "flex",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 1,
-              color: "text.secondary",
-              textTransform: "uppercase",
-              letterSpacing: { xs: 1.2, sm: 2 },
-              fontSize: { xs: "0.75rem", sm: "0.85rem" },
-              whiteSpace: "nowrap",
-            }}
-          >
-            <TrendingUpIcon fontSize="small" color="secondary" /> Trending
-            Intelligence
-          </Typography>
-          <AutoScrollCarousel speed={0.5}>
-            {[...TRENDING_CARDS, ...TRENDING_CARDS].map(
-              (card, idx) => (
-                <Card
-                  key={idx}
-                  sx={{
-                    width: { xs: "100%", sm: 280 },
-                    minWidth: { xs: 240, sm: 260 },
-                    maxWidth: { xs: 260, sm: 280 },
-                    flexShrink: 0,
-                    height: "100%",
-                    position: "relative",
-                    overflow: "hidden",
-                    borderTop: `2px solid ${card.color}`,
-                    "&:hover": { boxShadow: `0 8px 24px ${card.color}20` },
-                  }}
-                >
-                  <CardContent sx={{ pt: 4 }}>
-                    <Chip
-                      label={card.badge}
-                      size="small"
+                    <Box
                       sx={{
-                        position: "absolute",
-                        top: 16,
-                        right: 16,
-                        bgcolor: `${card.color}20`,
-                        color: card.color,
-                        fontWeight: 700,
-                        borderRadius: "6px",
+                        display: "flex",
+                        justifyContent: "space-between",
+                        alignItems: "center",
+                        mb: 1.5,
                       }}
-                    />
+                    >
+                      <Chip
+                        label={card.badge}
+                        size="small"
+                        sx={{
+                          bgcolor: `${card.color}20`,
+                          color: card.color,
+                          fontWeight: 700,
+                          fontSize: "0.7rem",
+                          borderRadius: "6px",
+                        }}
+                      />
+                      <Typography
+                        className="deep-dive"
+                        variant="caption"
+                        sx={{
+                          color: card.color,
+                          opacity: { xs: 0.85, md: 0 },
+                          transition: "opacity 0.2s",
+                          fontWeight: 600,
+                        }}
+                      >
+                        Explore →
+                      </Typography>
+                    </Box>
                     <Typography
                       variant="caption"
                       color="text.secondary"
                       sx={{
                         display: "block",
-                        mb: 1,
+                        mb: 0.5,
                         textTransform: "uppercase",
-                        letterSpacing: 1,
+                        letterSpacing: 0.8,
                       }}
                     >
                       {card.title}
@@ -644,35 +728,251 @@ function Dashboard() {
                     >
                       {card.value}
                     </Typography>
-                    <Typography variant="body2" color="text.secondary">
+                    <Typography
+                      variant="body2"
+                      color="text.secondary"
+                      noWrap
+                      title={card.subtitle}
+                    >
                       {card.subtitle}
                     </Typography>
-                  </CardContent>
+                  </CardActionArea>
                 </Card>
-              ),
-            )}
-          </AutoScrollCarousel>
+              ))}
+          </Box>
         </Box>
 
-        <Box sx={{ mb: 4.5 }}>
+        <Box
+          sx={{
+            display: "grid",
+            gridTemplateColumns: { xs: "1fr", lg: "1.15fr 0.85fr" },
+            gap: 3,
+            mb: 5,
+          }}
+        >
+          <Card sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                textAlign: "center",
+                gap: 0.5,
+                mb: 1.5,
+              }}
+            >
+              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+                All-Time Single-Season Peaks
+              </Typography>
+              <Button
+                size="small"
+                endIcon={<ArrowForwardIcon fontSize="small" />}
+                onClick={() => navigate("/rankings/leaderboards")}
+              >
+                Full Leaderboards
+              </Button>
+            </Box>
+
+            <Tabs
+              value={leaderTab}
+              onChange={(_, v) => setLeaderTab(v)}
+              centered
+              sx={{ mb: 2, minHeight: 36 }}
+            >
+              <Tab
+                label="Most Runs"
+                sx={{ minHeight: 36, py: 0.5, fontWeight: 600 }}
+              />
+              <Tab
+                label="Most Wickets"
+                sx={{ minHeight: 36, py: 0.5, fontWeight: 600 }}
+              />
+            </Tabs>
+
+            <Stack divider={<Divider flexItem />} spacing={0.5}>
+              {loadingLeaderboards
+                ? Array.from({ length: 5 }).map((_, i) => (
+                  <Skeleton key={i} height={48} />
+                ))
+                : topLeadersList.map((row, idx) => (
+                  <Box
+                    key={row.id || idx}
+                    onClick={() =>
+                      row.player?.id && navigate(`/players/${row.player.id}`)
+                    }
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "space-between",
+                      py: 1.25,
+                      px: 1,
+                      borderRadius: 1,
+                      cursor: row.player?.id ? "pointer" : "default",
+                      "&:hover": { bgcolor: "rgba(255,255,255,0.04)" },
+                    }}
+                  >
+                    <Box sx={{ display: "flex", alignItems: "center", gap: 1.5, minWidth: 0 }}>
+                      <Typography
+                        variant="subtitle2"
+                        sx={{
+                          width: 24,
+                          fontWeight: 800,
+                          color: idx === 0 ? "#fbbf24" : "text.secondary",
+                        }}
+                      >
+                        #{idx + 1}
+                      </Typography>
+                      <Box sx={{ minWidth: 0 }}>
+                        <Typography variant="subtitle2" fontWeight={700} noWrap>
+                          {getPlayerDisplayName(row.player)}
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          {row.team} • {row.season}
+                        </Typography>
+                      </Box>
+                    </Box>
+                    <Chip
+                      label={
+                        leaderTab === 0
+                          ? `${row.totalRuns} Runs`
+                          : `${row.totalWickets} Wkts`
+                      }
+                      size="small"
+                      sx={{
+                        fontWeight: 700,
+                        bgcolor:
+                          leaderTab === 0
+                            ? "rgba(251, 146, 60, 0.15)"
+                            : "rgba(167, 139, 250, 0.15)",
+                        color: leaderTab === 0 ? "#fb923c" : "#a78bfa",
+                      }}
+                    />
+                  </Box>
+                ))}
+            </Stack>
+          </Card>
+
+          <Card sx={{ p: { xs: 2, sm: 2.5 } }}>
+            <Box
+              sx={{
+                display: "flex",
+                flexDirection: "column",
+                alignItems: "center",
+                textAlign: "center",
+                gap: 0.5,
+                mb: 2,
+              }}
+            >
+              <Typography
+                variant="h6"
+                sx={{
+                  fontWeight: 700,
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  gap: 1,
+                }}
+              >
+                <BoltIcon sx={{ color: "#facc15" }} /> IPL Flashpoints
+              </Typography>
+              <Button
+                size="small"
+                endIcon={<ArrowForwardIcon fontSize="small" />}
+                onClick={() => navigate("/flashpoints")}
+              >
+                Explore Archive
+              </Button>
+            </Box>
+
+            <Stack spacing={1.5}>
+              {loadingFlashpoints
+                ? Array.from({ length: 3 }).map((_, i) => (
+                  <Skeleton key={i} height={84} variant="rounded" />
+                ))
+                : featuredFlashpoints.map((fp) => (
+                  <Card
+                    key={fp.id}
+                    variant="outlined"
+                    sx={{
+                      bgcolor: "rgba(255,255,255,0.02)",
+                      borderColor: "rgba(255,255,255,0.08)",
+                      "&:hover": {
+                        borderColor: "rgba(250, 204, 21, 0.45)",
+                      },
+                    }}
+                  >
+                    <CardActionArea
+                      onClick={() => navigate(`/flashpoints/${fp.id}`)}
+                      sx={{ p: 1.5 }}
+                    >
+                      <Box
+                        sx={{
+                          display: "flex",
+                          alignItems: "center",
+                          gap: 1,
+                          mb: 0.5,
+                        }}
+                      >
+                        <Chip
+                          label={fp.year}
+                          size="small"
+                          sx={{
+                            height: 20,
+                            fontSize: "0.7rem",
+                            fontWeight: 700,
+                            bgcolor: "rgba(250, 204, 21, 0.16)",
+                            color: "#facc15",
+                          }}
+                        />
+                        <Typography variant="caption" color="text.secondary">
+                          {fp.category}
+                        </Typography>
+                      </Box>
+                      <Typography
+                        variant="subtitle2"
+                        fontWeight={700}
+                        sx={{ mb: 0.25 }}
+                      >
+                        {fp.title}
+                      </Typography>
+                      <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{
+                          display: "-webkit-box",
+                          WebkitLineClamp: 2,
+                          WebkitBoxOrient: "vertical",
+                          overflow: "hidden",
+                        }}
+                      >
+                        {fp.shortSummary}
+                      </Typography>
+                    </CardActionArea>
+                  </Card>
+                ))}
+            </Stack>
+          </Card>
+        </Box>
+
+        <Box>
           <Typography
-            variant="h6"
+            variant="overline"
+            color="text.secondary"
             sx={{
-              mb: 3,
+              fontWeight: 700,
+              letterSpacing: 1.5,
               display: "flex",
               alignItems: "center",
               justifyContent: "center",
+              textAlign: "center",
               gap: 1,
-              color: "text.secondary",
-              textTransform: "uppercase",
-              letterSpacing: { xs: 1.2, sm: 2 },
-              fontSize: { xs: "0.75rem", sm: "0.85rem" },
-              whiteSpace: "nowrap",
+              mb: 2.5,
             }}
           >
             <ScienceIcon fontSize="small" sx={{ color: "#b388ff" }} /> Explore
-            Intelligence Modules
+            All Intelligence Modules
           </Typography>
+
           <Box
             sx={{
               display: "grid",
@@ -681,19 +981,21 @@ function Dashboard() {
                 sm: "repeat(2, 1fr)",
                 md: "repeat(3, 1fr)",
               },
-              gap: 3,
+              gap: 2.5,
             }}
           >
-            {MODULES.map((mod, idx) => (
+            {MODULES.map((mod) => (
               <Card
-                key={idx}
+                key={mod.path}
                 sx={{
                   height: "100%",
+                  transition: "transform 0.2s, border-color 0.2s",
                   "&:hover": {
+                    transform: "translateY(-3px)",
                     borderColor: mod.color,
                     "& .icon-box": {
                       color: mod.color,
-                      transform: "scale(1.1)",
+                      transform: "scale(1.08)",
                     },
                   },
                 }}
@@ -709,25 +1011,26 @@ function Dashboard() {
                       alignItems: "center",
                       textAlign: "center",
                       height: "100%",
+                      p: 0.5,
                     }}
                   >
                     <Box
                       className="icon-box"
                       sx={{
-                        mb: 2,
-                        color: "text.secondary",
-                        transition: "all 0.3s",
+                        mb: 1.5,
+                        color: mod.color,
+                        transition: "all 0.25s",
                       }}
                     >
                       {mod.icon}
                     </Box>
-                    <Typography variant="h6" sx={{ mb: 1, fontWeight: 700 }}>
+                    <Typography variant="h6" sx={{ mb: 0.75, fontWeight: 700 }}>
                       {mod.title}
                     </Typography>
                     <Typography
                       variant="body2"
                       color="text.secondary"
-                      sx={{ mb: 2, flexGrow: 1 }}
+                      sx={{ flexGrow: 1, lineHeight: 1.55 }}
                     >
                       {mod.desc}
                     </Typography>
@@ -736,79 +1039,6 @@ function Dashboard() {
               </Card>
             ))}
           </Box>
-        </Box>
-
-        <Box sx={{ display: "flex", justifyContent: "center", width: "100%" }}>
-          <Card
-            sx={{
-              bgcolor: "rgba(0, 229, 255, 0.03)",
-              borderColor: "rgba(0, 229, 255, 0.2)",
-              width: "100%",
-              maxWidth: { xs: "100%", md: 650, lg: 750 },
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              alignItems: "center",
-              p: { xs: 3, sm: 4 },
-              textAlign: "center",
-            }}
-          >
-            <CardContent
-              sx={{ width: "100%", p: 0, "&:last-child": { pb: 0 } }}
-            >
-              <Box
-                sx={{
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  gap: 2,
-                  mb: 3,
-                }}
-              >
-                <Avatar
-                  sx={{
-                    bgcolor: "primary.main",
-                    color: "#000",
-                    width: 40,
-                    height: 40,
-                  }}
-                >
-                  <EmojiObjectsIcon />
-                </Avatar>
-                <Typography
-                  variant="h6"
-                  color="primary.main"
-                  sx={{ fontWeight: 700 }}
-                >
-                  Did You Know?
-                </Typography>
-              </Box>
-              <Box
-                sx={{
-                  minHeight: { xs: 80, sm: 60 },
-                  display: "flex",
-                  alignItems: "center",
-                  justifyContent: "center",
-                  textAlign: "center",
-                  px: { xs: 1, sm: 3 },
-                }}
-              >
-                <Fade in={true} key={factIndex} timeout={800}>
-                  <Typography
-                    variant="body1"
-                    sx={{
-                      fontSize: { xs: "0.95rem", sm: "1.1rem" },
-                      fontStyle: "italic",
-                      lineHeight: 1.6,
-                      color: "rgba(255, 255, 255, 0.9)",
-                    }}
-                  >
-                    "{FACTS[factIndex]}"
-                  </Typography>
-                </Fade>
-              </Box>
-            </CardContent>
-          </Card>
         </Box>
       </Box>
     </Box>

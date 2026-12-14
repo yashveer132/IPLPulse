@@ -21,9 +21,12 @@ import {
   MenuItem,
   FormControl,
   InputLabel,
+  Button,
 } from "@mui/material";
 import { useNavigate } from "react-router-dom";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSeasons, useSeasonIntelligence } from "../hooks/useSeason.js";
+import { seasonApi } from "../api/index.js";
 import EmptyState from "../components/common/EmptyState.jsx";
 import PageHeader from "../components/common/PageHeader.jsx";
 import LoadingCard from "../components/common/LoadingCard.jsx";
@@ -217,7 +220,13 @@ const PositionBadge = ({ position, isChampion }) => {
 
 function SeasonIntelligence() {
   const navigate = useNavigate();
-  const { data: seasons, isLoading: loadingSeasons } = useSeasons();
+  const queryClient = useQueryClient();
+  const {
+    data: seasons,
+    isLoading: loadingSeasons,
+    isError: errorSeasons,
+    refetch: refetchSeasons,
+  } = useSeasons();
   const [selectedYear, setSelectedYear] = useState("");
 
   const [compareMode, setCompareMode] = useState(false);
@@ -229,8 +238,21 @@ function SeasonIntelligence() {
     }
   }, [seasons, selectedYear]);
 
-  const { data, isLoading, isFetching, isPlaceholderData } =
-    useSeasonIntelligence(selectedYear);
+  useEffect(() => {
+    if (compareMode && seasons && seasons.length > 1 && compareYear === selectedYear) {
+      const nextYear = seasons.find((y) => y !== selectedYear);
+      if (nextYear) setCompareYear(nextYear);
+    }
+  }, [compareMode, seasons, selectedYear, compareYear]);
+
+  const {
+    data,
+    isLoading,
+    isFetching,
+    isPlaceholderData,
+    isError: errorSeasonData,
+    refetch: refetchSeasonData,
+  } = useSeasonIntelligence(selectedYear);
   const { data: compareData, isFetching: compareFetching } =
     useSeasonIntelligence(compareYear, {
       enabled: compareMode && !!compareYear,
@@ -766,6 +788,15 @@ function SeasonIntelligence() {
                   <Chip
                     key={year}
                     label={year}
+                    onMouseEnter={() => {
+                      if (year !== selectedYear) {
+                        queryClient.prefetchQuery({
+                          queryKey: ["seasonIntelligence", year],
+                          queryFn: () => seasonApi.getSeasonIntelligence(year),
+                          staleTime: 30 * 60 * 1000,
+                        });
+                      }
+                    }}
                     onClick={() => setSelectedYear(year)}
                     sx={{
                       fontWeight: 800,
@@ -812,6 +843,15 @@ function SeasonIntelligence() {
                   <Chip
                     key={year}
                     label={year}
+                    onMouseEnter={() => {
+                      if (year !== selectedYear) {
+                        queryClient.prefetchQuery({
+                          queryKey: ["seasonIntelligence", year],
+                          queryFn: () => seasonApi.getSeasonIntelligence(year),
+                          staleTime: 30 * 60 * 1000,
+                        });
+                      }
+                    }}
                     onClick={() => setSelectedYear(year)}
                     sx={{
                       fontWeight: 800,
@@ -843,6 +883,61 @@ function SeasonIntelligence() {
           </Box>
         </Box>
 
+        {!compareMode && data && (
+          <Box
+            sx={{
+              position: "sticky",
+              top: { xs: 56, md: 64 },
+              zIndex: 10,
+              mb: 3,
+              py: 1,
+              px: 1.5,
+              borderRadius: 3,
+              bgcolor: "rgba(10, 14, 26, 0.88)",
+              backdropFilter: "blur(12px)",
+              border: "1px solid rgba(148, 163, 184, 0.12)",
+              display: "flex",
+              gap: 1,
+              overflowX: "auto",
+              justifyContent: { xs: "flex-start", md: "center" },
+              "&::-webkit-scrollbar": { display: "none" },
+              scrollbarWidth: "none",
+            }}
+          >
+            {[
+              { label: "Dominant XI", target: "season-best-xi" },
+              { label: "Standings", target: "season-standings" },
+              { label: "Playoff Heroes", target: "season-clutch" },
+              { label: "Top Leaders", target: "season-leaders" },
+            ].map((item) => (
+              <Chip
+                key={item.target}
+                label={item.label}
+                size="small"
+                clickable
+                onClick={() => {
+                  const el = document.getElementById(item.target);
+                  if (el) {
+                    el.scrollIntoView({ behavior: "smooth", block: "start" });
+                  }
+                }}
+                sx={{
+                  flexShrink: 0,
+                  fontWeight: 700,
+                  fontSize: "0.75rem",
+                  bgcolor: "rgba(99, 102, 241, 0.12)",
+                  color: "#c7d2fe",
+                  border: "1px solid rgba(99, 102, 241, 0.25)",
+                  "&:hover": {
+                    bgcolor: "rgba(99, 102, 241, 0.28)",
+                    color: "#fff",
+                  },
+                }}
+              />
+            ))}
+          </Box>
+        )}
+
         {isCurrentDataLoading ? (
           <Box
             sx={{
@@ -870,6 +965,34 @@ function SeasonIntelligence() {
             <Typography variant="body2" color="text.secondary" fontWeight={500}>
               Loading season intelligence for IPL {selectedYear}...
             </Typography>
+          </Box>
+        ) : errorSeasons || errorSeasonData ? (
+          <Box sx={{ py: 6, textAlign: "center" }}>
+            <EmptyState
+              title="Unable to Load Season Data"
+              description="We encountered an error fetching season intelligence from the server."
+            />
+            <Button
+              variant="contained"
+              sx={{ mt: 2 }}
+              onClick={() => {
+                if (errorSeasons) refetchSeasons();
+                if (errorSeasonData) refetchSeasonData();
+              }}
+            >
+              Retry
+            </Button>
+          </Box>
+        ) : !data ? (
+          <Box sx={{ py: 6 }}>
+            <EmptyState
+              title="No Season Data Available"
+              description={
+                selectedYear
+                  ? `No match or season intelligence records were found for IPL ${selectedYear}.`
+                  : "Select a season above to explore IPL season intelligence."
+              }
+            />
           </Box>
         ) : (
           data && (
@@ -1117,7 +1240,7 @@ function SeasonIntelligence() {
                       : 0;
                     const totalBroken2 = compareData.recordsCheck
                       ? compareData.recordsCheck.filter((r) => r.isBroken)
-                          .length
+                        .length
                       : 0;
 
                     return (
@@ -2394,9 +2517,9 @@ function SeasonIntelligence() {
                               >
                                 {d.overview?.totalMatches
                                   ? Math.round(
-                                      d.overview.totalRuns /
-                                        d.overview.totalMatches,
-                                    )
+                                    d.overview.totalRuns /
+                                    d.overview.totalMatches,
+                                  )
                                   : 0}
                               </Typography>
                               <Typography
@@ -2438,9 +2561,9 @@ function SeasonIntelligence() {
                               >
                                 {d.overview?.totalMatches
                                   ? (
-                                      d.overview.totalSixes /
-                                      d.overview.totalMatches
-                                    ).toFixed(1)
+                                    d.overview.totalSixes /
+                                    d.overview.totalMatches
+                                  ).toFixed(1)
                                   : 0}
                               </Typography>
                               <Typography
@@ -3116,9 +3239,10 @@ function SeasonIntelligence() {
                   .map((d, dIdx) => {
                     return (
                       <Grid
+                        id={dIdx === 0 ? "season-best-xi" : undefined}
                         size={{ xs: 12, md: 6 }}
                         key={`bestxi-${d.year}`}
-                        sx={{ display: "flex", flexDirection: "column" }}
+                        sx={{ display: "flex", flexDirection: "column", scrollMarginTop: "120px" }}
                       >
                         <SectionHeader
                           icon={StarIcon}
@@ -3321,7 +3445,7 @@ function SeasonIntelligence() {
                                         }}
                                       >
                                         {p.role === "Batter" ||
-                                        p.role === "Wicket-Keeper"
+                                          p.role === "Wicket-Keeper"
                                           ? `${p.totalRuns} runs`
                                           : p.role === "Bowler"
                                             ? `${p.totalWickets} wkts`
@@ -3353,9 +3477,10 @@ function SeasonIntelligence() {
                   .map((d, dIdx) => {
                     return (
                       <Grid
+                        id={dIdx === 0 ? "season-standings" : undefined}
                         size={{ xs: 12, md: 6 }}
                         key={`standings-${d.year}`}
-                        sx={{ display: "flex", flexDirection: "column" }}
+                        sx={{ display: "flex", flexDirection: "column", scrollMarginTop: "120px" }}
                       >
                         <SectionHeader
                           icon={GroupIcon}
@@ -3401,7 +3526,7 @@ function SeasonIntelligence() {
                                     "L",
                                     "Win %",
                                     ...(d.hasAuctionData &&
-                                    (!compareMode || !compareData)
+                                      (!compareMode || !compareData)
                                       ? ["Spent", "ROI"]
                                       : []),
                                   ].map((h) => (
@@ -3599,8 +3724,10 @@ function SeasonIntelligence() {
                   .filter(Boolean)
                   .map((d, dIdx) => (
                     <Grid
+                      id={dIdx === 0 ? "season-clutch" : undefined}
                       size={{ xs: 12, md: compareMode && compareData ? 6 : 12 }}
                       key={`elite-clutch-${d.year}`}
+                      sx={{ scrollMarginTop: "120px" }}
                     >
                       <Box sx={{ width: "100%" }}>
                         {!compareMode || !compareData ? (
@@ -3630,11 +3757,11 @@ function SeasonIntelligence() {
                               compareMode && compareData
                                 ? { xs: "1fr", md: "repeat(2, 1fr)" }
                                 : {
-                                    xs: "1fr",
-                                    sm: "repeat(2, 1fr)",
-                                    md: "repeat(6, 1fr)",
-                                    lg: "repeat(6, 1fr)",
-                                  },
+                                  xs: "1fr",
+                                  sm: "repeat(2, 1fr)",
+                                  md: "repeat(6, 1fr)",
+                                  lg: "repeat(6, 1fr)",
+                                },
                             justifyContent: "center",
                             justifyItems: "center",
                             gap: 2,
@@ -4371,9 +4498,11 @@ function SeasonIntelligence() {
                   </Grid>
                 ) : (
                   <Grid
+                    id="season-leaders"
                     container
                     spacing={{ xs: 2, md: 3 }}
                     alignItems="stretch"
+                    sx={{ scrollMarginTop: "120px" }}
                   >
                     <Grid
                       size={{ xs: 12, sm: 6 }}

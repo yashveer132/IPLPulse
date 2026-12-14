@@ -3,12 +3,38 @@ import { getPrisma } from "../config/index.js";
 
 const recordCache = new NodeCache({ stdTTL: 900, checkperiod: 120 });
 
+const RECORD_VALUE_SUFFIX = {
+  "silent-assassin": "%",
+  "one-man-army": "%",
+  "boundary-percentage": "%",
+  "dot-ball-survivor": "%",
+  "career-strike-rate": " SR",
+  "fastest-50": " SR",
+  "fastest-100": " SR",
+  "death-sr": " SR",
+  "venue-sr": " SR",
+  "career-average": " Avg",
+  "sixes-per-innings": " /inn",
+  "six-frequency": " /100b",
+};
+
 export async function getDynamicRecord(categoryId, recordId) {
   if (recordCache.has(recordId)) {
     return recordCache.get(recordId);
   }
 
-  const result = await computeDynamicRecord(categoryId, recordId);
+  const rawResult = await computeDynamicRecord(categoryId, recordId);
+  const suffix = RECORD_VALUE_SUFFIX[recordId];
+  const result =
+    suffix && Array.isArray(rawResult)
+      ? rawResult.map((item) => ({
+          ...item,
+          value:
+            typeof item.value === "string" && item.value.endsWith(suffix.trim())
+              ? item.value
+              : `${item.value}${suffix}`,
+        }))
+      : rawResult;
 
   if (Array.isArray(result) && result.length > 0) {
     recordCache.set(recordId, result);
@@ -976,6 +1002,93 @@ async function computeDynamicRecord(categoryId, recordId) {
             context: `Season: ${r.season}`,
           })),
         );
+
+    case "most-pom": {
+      const pomGroups = await prisma.match.groupBy({
+        by: ["playerOfMatch"],
+        where: { playerOfMatch: { not: null } },
+        _count: { playerOfMatch: true },
+        orderBy: { _count: { playerOfMatch: "desc" } },
+        take: limit + 10,
+      });
+      const names = pomGroups.map((g) => g.playerOfMatch).filter(Boolean);
+      const players = await prisma.player.findMany({
+        where: { name: { in: names } },
+        select: { id: true, name: true, role: true, nationality: true },
+      });
+      const playerByName = new Map(players.map((p) => [p.name, p]));
+      return pomGroups
+        .slice(0, limit)
+        .map((g) => ({
+          player: playerByName.get(g.playerOfMatch) || {
+            id: "",
+            name: g.playerOfMatch,
+          },
+          value: g._count.playerOfMatch,
+          context: "Player of the Match awards",
+        }));
+    }
+
+    case "all-rounder-doubles": {
+      const doubles = await prisma.playerMatchStats.groupBy({
+        by: ["playerId"],
+        where: { runsScored: { gte: 30 }, wickets: { gte: 2 } },
+        _count: { playerId: true },
+        orderBy: { _count: { playerId: "desc" } },
+        take: limit,
+      });
+      return await formatPlayerStats(doubles, prisma, "_count", "playerId");
+    }
+
+    case "h2h-bunnies": {
+      const h2h = await prisma.headToHeadStat.findMany({
+        where: { dismissals: { gt: 0 } },
+        orderBy: [{ dismissals: "desc" }, { ballsFaced: "asc" }],
+        take: limit,
+        include: {
+          bowler: { select: { id: true, name: true, role: true } },
+          batter: { select: { id: true, name: true } },
+        },
+      });
+      return h2h.map((row) => ({
+        player: row.bowler,
+        value: `${row.dismissals}x`,
+        context: `vs ${row.batter?.name || "Unknown"} (${row.ballsFaced} balls, ${row.runsScored} runs)`,
+      }));
+    }
+
+    case "unluckiest-runouts": {
+      const runouts = await prisma.playerMatchStats.groupBy({
+        by: ["playerId"],
+        where: { dismissalKind: "run out" },
+        _count: { playerId: true },
+        orderBy: { _count: { playerId: "desc" } },
+        take: limit,
+      });
+      return await formatPlayerStats(runouts, prisma, "_count", "playerId");
+    }
+
+    case "playoff-runs": {
+      const playoffStats = await prisma.playerMatchStats.groupBy({
+        by: ["playerId"],
+        where: { match: { matchNumber: null, winner: { not: null } } },
+        _sum: { runsScored: true },
+        orderBy: { _sum: { runsScored: "desc" } },
+        take: limit,
+      });
+      return await formatPlayerStats(playoffStats, prisma, "_sum", "runsScored");
+    }
+
+    case "playoff-wickets": {
+      const playoffStats = await prisma.playerMatchStats.groupBy({
+        by: ["playerId"],
+        where: { match: { matchNumber: null, winner: { not: null } } },
+        _sum: { wickets: true },
+        orderBy: { _sum: { wickets: "desc" } },
+        take: limit,
+      });
+      return await formatPlayerStats(playoffStats, prisma, "_sum", "wickets");
+    }
 
     default:
       return [];

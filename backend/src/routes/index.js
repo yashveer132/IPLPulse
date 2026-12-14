@@ -13,17 +13,17 @@ import entityRoutes from "./entityRoutes.js";
 
 const router = Router();
 
-const cache15m = cacheMiddleware(900);
+const cache6h = cacheMiddleware(21600);
 
 router.use("/health", healthRoutes);
-router.use("/players", cache15m, playerRoutes);
-router.use("/franchises", cache15m, franchiseRoutes);
-router.use("/auctions", cache15m, auctionRoutes);
-router.use("/rankings", cache15m, rankingRoutes);
-router.use("/analytics", cache15m, advancedRoutes);
-router.use("/seasons", cache15m, seasonRoutes);
-router.use("/records", cache15m, recordsRoutes);
-router.use("/flashpoints", cache15m, flashpointRoutes);
-router.use("/entities", cache15m, entityRoutes);
+router.use("/players", cache6h, playerRoutes);
+router.use("/franchises", cache6h, franchiseRoutes);
+router.use("/auctions", cache6h, auctionRoutes);
+router.use("/rankings", cache6h, rankingRoutes);
+router.use("/analytics", cache6h, advancedRoutes);
+router.use("/seasons", cache6h, seasonRoutes);
+router.use("/records", cache6h, recordsRoutes);
+router.use("/flashpoints", cache6h, flashpointRoutes);
+router.use("/entities", cache6h, entityRoutes);
 
 export default router;

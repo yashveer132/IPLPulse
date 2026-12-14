@@ -111,7 +111,7 @@ export async function getTeamDevelopmentBreakdown(franchiseId) {
         const wktImp =
           first.totalWickets > 0
             ? ((last.totalWickets - first.totalWickets) / first.totalWickets) *
-              100
+            100
             : 0;
         const econImp =
           first.economyRate > 0
@@ -343,24 +343,37 @@ export async function getPlayerValueBreakdown(playerId) {
 export async function getPlatformSummary() {
   const prisma = await getPrisma();
 
-  const [totalFranchises, totalPlayers, auctionAgg, seasonsAgg] =
-    await Promise.all([
-      prisma.franchise.count(),
-      prisma.player.count(),
-      prisma.auctionEntry.aggregate({
-        _sum: { soldPrice: true },
-      }),
-      prisma.match.aggregate({
-        _min: { season: true },
-        _max: { season: true },
-      }),
-    ]);
+  const [
+    totalFranchises,
+    totalPlayers,
+    totalMatches,
+    distinctVenues,
+    auctionAgg,
+    seasonsAgg,
+  ] = await Promise.all([
+    prisma.franchise.count(),
+    prisma.player.count(),
+    prisma.match.count(),
+    prisma.match.findMany({
+      select: { venue: true },
+      distinct: ["venue"],
+    }),
+    prisma.auctionEntry.aggregate({
+      _sum: { soldPrice: true },
+    }),
+    prisma.match.aggregate({
+      _min: { season: true },
+      _max: { season: true },
+    }),
+  ]);
 
   const totalSpendLakhs = auctionAgg._sum.soldPrice || 0;
   const totalSpendCrores = Math.round(totalSpendLakhs / 100);
 
   return {
     totalFranchises,
+    totalMatches: totalMatches.toLocaleString(),
+    totalVenues: distinctVenues.length,
     totalPlayers:
       totalPlayers > 1000
         ? `${Math.floor(totalPlayers / 100) * 100}+`
@@ -517,9 +530,9 @@ export async function getFastestMilestone(targetRuns) {
             const deathSR =
               stats.sequence.length - halfIndex > 0
                 ? (
-                    (secondHalfRuns / (stats.sequence.length - halfIndex)) *
-                    100
-                  ).toFixed(0)
+                  (secondHalfRuns / (stats.sequence.length - halfIndex)) *
+                  100
+                ).toFixed(0)
                 : 0;
 
             results.push({
@@ -695,32 +708,32 @@ export async function getHeadToHead(player1Id, player2Id) {
 
     p1Batting: p1BatsVsP2
       ? {
-          runsScored: p1BatsVsP2.runsScored,
-          ballsFaced: p1BatsVsP2.ballsFaced,
-          dismissals: p1BatsVsP2.dismissals,
-          fours: p1BatsVsP2.fours,
-          sixes: p1BatsVsP2.sixes,
-          dotBalls: p1BatsVsP2.dotBalls,
-          strikeRate: p1BatsVsP2.strikeRate,
-          seasonDetails: p1BatsVsP2.seasonDetails,
-          phaseDetails: p1BatsVsP2.phaseDetails,
-          dismissalDetails: p1BatsVsP2.dismissalDetails,
-        }
+        runsScored: p1BatsVsP2.runsScored,
+        ballsFaced: p1BatsVsP2.ballsFaced,
+        dismissals: p1BatsVsP2.dismissals,
+        fours: p1BatsVsP2.fours,
+        sixes: p1BatsVsP2.sixes,
+        dotBalls: p1BatsVsP2.dotBalls,
+        strikeRate: p1BatsVsP2.strikeRate,
+        seasonDetails: p1BatsVsP2.seasonDetails,
+        phaseDetails: p1BatsVsP2.phaseDetails,
+        dismissalDetails: p1BatsVsP2.dismissalDetails,
+      }
       : null,
 
     p2Batting: p2BatsVsP1
       ? {
-          runsScored: p2BatsVsP1.runsScored,
-          ballsFaced: p2BatsVsP1.ballsFaced,
-          dismissals: p2BatsVsP1.dismissals,
-          fours: p2BatsVsP1.fours,
-          sixes: p2BatsVsP1.sixes,
-          dotBalls: p2BatsVsP1.dotBalls,
-          strikeRate: p2BatsVsP1.strikeRate,
-          seasonDetails: p2BatsVsP1.seasonDetails,
-          phaseDetails: p2BatsVsP1.phaseDetails,
-          dismissalDetails: p2BatsVsP1.dismissalDetails,
-        }
+        runsScored: p2BatsVsP1.runsScored,
+        ballsFaced: p2BatsVsP1.ballsFaced,
+        dismissals: p2BatsVsP1.dismissals,
+        fours: p2BatsVsP1.fours,
+        sixes: p2BatsVsP1.sixes,
+        dotBalls: p2BatsVsP1.dotBalls,
+        strikeRate: p2BatsVsP1.strikeRate,
+        seasonDetails: p2BatsVsP1.seasonDetails,
+        phaseDetails: p2BatsVsP1.phaseDetails,
+        dismissalDetails: p2BatsVsP1.dismissalDetails,
+      }
       : null,
   };
 }
