@@ -1,28 +1,27 @@
 <h1 align="center">IPLPulse</h1>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/React-19-blue" alt="React" />
-  <img src="https://img.shields.io/badge/Vite-8-purple" alt="Vite" />
-  <img src="https://img.shields.io/badge/MUI-v6-blue" alt="Material UI" />
-  <img src="https://img.shields.io/badge/React_Query-v5-red" alt="React Query" />
-  <img src="https://img.shields.io/badge/Prisma-ORM-purple" alt="Prisma" />
-  <img src="https://img.shields.io/badge/Supabase-Postgres-green" alt="Supabase" />
-  <img src="https://img.shields.io/badge/Node.js-green" alt="Node.js" />
+  <img src="https://img.shields.io/badge/React-19-blue" alt="React 19" />
+  <img src="https://img.shields.io/badge/Vite-8-purple" alt="Vite 8" />
+  <img src="https://img.shields.io/badge/MUI-v9-blue" alt="Material UI v9" />
+  <img src="https://img.shields.io/badge/React_Query-v5-red" alt="TanStack React Query v5" />
+  <img src="https://img.shields.io/badge/Express-5-black" alt="Express 5" />
+  <img src="https://img.shields.io/badge/Prisma-5-purple" alt="Prisma ORM" />
+  <img src="https://img.shields.io/badge/Supabase-Postgres-green" alt="Supabase PostgreSQL" />
+  <img src="https://img.shields.io/badge/Node.js-ESM-green" alt="Node.js" />
 </p>
 
 <p align="center">
-  🔗 <b>Live Application</b>: <a href="https://ipl-pulse.netlify.app/" target="_blank" rel="noopener noreferrer">ipl-pulse.netlify.app/</a>
+  <b>Live Application</b>: <a href="https://ipl-pulse.netlify.app/" target="_blank" rel="noopener noreferrer">ipl-pulse.netlify.app</a>
 </p>
 
 <p align="center">
-  IPLPulse is the Ultimate IPL Guide and analytics platform that allows users to explore auction datasets, analyze player values, evaluate venue mastery, visualize head-to-head matchups, inspect historical archives, browse season-on-season statistics, discover best purchases, check all-time tournament records, and more.
+  IPLPulse is a full-stack IPL analytics and franchise intelligence platform for exploring auction datasets, evaluating player ROI and value rankings, analyzing venue mastery, inspecting batter-vs-bowler head-to-head matchups, browsing season-on-season statistics, tracing historical flashpoints, and checking all-time tournament records.
 </p>
-
-
 
 ---
 
-<h2 align="center">📸 Screenshots</h2>
+<h2 align="center">Screenshots</h2>
 
 <p align="center">
   <img src="screenshots/dashboard.png" width="90%" alt="Dashboard Overview" /><br/><br/>
@@ -34,145 +33,253 @@
 
 ---
 
-<h2 align="center">📊 Dataset Scale & Metrics</h2>
+<h2 align="center">Dataset Scale & Metrics</h2>
 
-IPLPulse is backed by a massive relational dataset compiled from official IPL auction ledgers and cricsheet ball-by-ball records:
-* **19 IPL Seasons** (2008 – 2026 historical records)
-* **1,200+ Matches** (fully ingested match summaries)
-* **1,200+ Players** (complete career performance profiles)
-* **900+ Auction Entries** (historical bids, sold, and unsold registers)
-* **27,000+ Player Match-Performance Logs** (aggregated for custom ROI indexing)
-* **30,000+ Head-to-Head Player Records** (powering H2H matchups and batter-bowler dominance ratings)
-* **8,000+ Venue Mastery Records** (powering stadium-specific player analytics)
-* **40+ Historical Flashpoints** (custom-mapped chronological timeline events)
+IPLPulse is backed by a relational PostgreSQL dataset compiled from IPL auction registers, Cricsheet ball-by-ball match records, and curated historical flashpoints:
 
----
-
-<h2 align="center">💡 Why IPLPulse?</h2>
-
-Most cricket platforms show you scorecard statistics. IPLPulse brings player valuations, historical matchups, venue analytics, and a lot more all in one place—delivering a depth of insight found nowhere else.
-
-Instead of just listing runs and wickets, it functions as a comprehensive product by combining:
-* **Head-to-Head Matchups**: Detailed comparative analytics showing matchups, player battles, and rivalries for both players and franchises.
-* **Season Intelligence**: Comprehensive overviews aggregating tournament trends, matches, and performances across every individual IPL season.
-* **Player Intelligence**: Deep-dive analytics evaluating career strike rates, economy trends, and longevity across multiple seasons.
-* **Venue Mastery & All-Time Records**: Analytics showing player dominance at specific venues alongside all-time tournament records.
-* **Causal History Chains**: Visually mapped timeline engines showcasing match flashpoints and pivotal game-changing tournament moments.
-
-### Tech Stack in Detail
-To achieve this, the project uses a focused, high-performance tech stack:
-* **UI & Component Layer**: Built with **React 19** and **Vite** for fast, modular rendering. Styled using **Material UI (MUI)** for a clean, professional dashboard interface, with **Framer Motion** handling fluid micro-animations.
-* **Global & Server State**: Powered by **TanStack React Query (v5)** to manage asynchronous server state, handle automatic caching, and minimize redundant API requests.
-* **Data Visualizations**: Uses custom **SVG-linked event timelines** to display historical causal event chains, and **Recharts** for rendering advanced performance and spending trend graphs.
-* **Database & ORM**: Powered by **Supabase (PostgreSQL)** for reliable, scalable relational data storage, managed through **Prisma ORM** for type-safe database queries.
-* **Backend Server**: Built with **Express 5** featuring security middleware (Helmet, Rate Limiter) and local caching utilities (`node-cache`) to ensure fast response times.
+* **19 IPL Seasons** (2008 – 2026 match records; 10 auction seasons from 2013 – 2022)
+* **15 Franchises** (current and historical IPL teams)
+* **1,243 Matches** (ingested match summaries and toss/margin metadata)
+* **1,453 Players** (with **1,025** mapped player name aliases)
+* **968 Auction Entries** (historical bids, base/sold prices, retention flags, and unsold registers)
+* **27,068 Player Match-Performance Logs** (per-match batting, bowling, and fielding records)
+* **3,349 Player Season Stat Records** & **163 Franchise Season Stat Records**
+* **30,499 Head-to-Head Records** (batter-vs-bowler matchups with phase and dismissal breakdowns)
+* **7,919 Venue Mastery Records** (stadium-specific batting, bowling, fielding, and match logs)
+* **799 Situational ("Crazy") Stat Profiles** (chases, death overs, and powerplay splits)
+* **47 Historical Flashpoints** (linked to **17** archive entities and **21** causal relationships)
 
 ---
 
-<h2 align="center">🛠️ System Architecture & Data Flow</h2>
+<h2 align="center">Tech Stack</h2>
 
-To ensure fast load times and clean separation of concerns, the application organizes data flow in a unidirectional pipeline:
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 19 (`^19.1.0`), Vite 8 (`^8.0.12`), Material UI v9 (`^9.1.0`), Emotion, Framer Motion (`^12.40.0`), React Router v7 |
+| **State & Data** | TanStack React Query v5 (`^5.101.0`), Axios (`^1.17.0`) |
+| **Visualizations & Export** | Recharts (`^3.8.1`), `react-force-graph-2d` (`^1.29.1`), custom SVG/MUI causal timelines, SheetJS (`xlsx` `^0.18.5`) |
+| **Backend** | Node.js (ESM), Express 5 (`^5.2.1`), `node-cache` (`^5.1.2`), Helmet, CORS, `express-rate-limit`, `compression`, Morgan |
+| **Database & ORM** | Supabase (PostgreSQL with PgBouncer pooling), Prisma ORM (`^5.22.0`), `@supabase/supabase-js` |
+| **ETL Tooling** | `csv-parse`, `glob`, `string-similarity` |
+
+---
+
+<h2 align="center">System Architecture & Data Flow</h2>
 
 ```mermaid
 graph TD
     User([User]) -->|Interacts| RC[React Components]
-    RC -->|Uses Query Hook| RQ[React Query]
+    RC -->|Uses Query Hook| RQ[TanStack React Query]
     RQ -->|Cache Miss| ASL[Axios API Client]
-    ASL -->|HTTP Request| EX[Express Backend]
-    
-    EX -->|1. Check Cache| NC{Node Cache}
+    ASL -->|HTTP GET /api/v1/*| EX[Express 5 Backend]
+
+    EX -->|1. Check Cache| NC{Node Cache - 6h TTL}
     NC -->|Cache Hit| EX
-    
+
     NC -->|Cache Miss| EX
     EX -->|2. Query DB| PR[Prisma Client]
     PR -->|SQL Query| SB[(Supabase PostgreSQL)]
     SB -->|Returns Records| PR
     PR -->|Return Data| EX
     EX -->|3. Store in Cache| NC
-    
+
     EX -->|HTTP Response| ASL
     ASL -->|Response Data| RQ
     RQ -->|Cached Data| RC
 ```
 
-### Unidirectional Data Flow:
-1. **User Interaction**: The user interacts with the MUI dashboards (e.g., filtering auctions, selecting players, or comparing franchises).
-2. **Component & Query Layer**: React components request data through queries managed by **React Query**, which handles server-state caching, request deduplication, and background refetching.
-3. **API Services Layer**: On a client-side cache miss, the Axios API client issues an HTTP request to the Express backend.
-4. **Server Cache Layer**: The Express server checks an in-memory `node-cache` instance. On a cache hit, it immediately returns the cached API response.
-5. **Database ORM Layer**: On a cache miss, Prisma executes type-safe SQL queries against the Supabase PostgreSQL database.
-6. **Data Reflow**: The retrieved records flow back, populate the server-side cache, update the client-side React Query cache, and trigger a smooth React component rerender with Framer Motion transitions.
+### Request & Caching Pipeline
+1. **Client Layer**: React components fetch data through TanStack React Query hooks (`frontend/src/hooks/`), which provide request deduplication and client-side caching.
+2. **API Client**: On a client cache miss, Axios (`frontend/src/api/apiClient.js`) sends requests to `/api/v1`.
+3. **Security & Compression**: Express applies `helmet`, `cors`, `compression`, and `express-rate-limit` on `/api`.
+4. **Server Cache**: All `/api/v1` routes except `/health` pass through `cacheMiddleware(21600)` (6-hour in-memory `node-cache` TTL).
+5. **Database Layer**: On a server cache miss, Prisma executes queries against Supabase PostgreSQL via PgBouncer connection pooling.
 
 ---
 
-<h2 align="center">🌐 Deployment & Hosting</h2>
+<h2 align="center">Application Pages & Features</h2>
 
-The application is deployed in a fully production-ready, distributed cloud architecture:
-* **Frontend Web App**: Hosted on **Netlify**, delivering optimized production builds of the React client.
-* **Backend API Server**: Hosted on **Vercel**, running the Node.js/Express server environment.
-* **Database**: Hosted on **Supabase (PostgreSQL)**, utilizing PgBouncer connection pooling.
+Navigation is organized in `frontend/src/components/common/Sidebar.jsx` and `frontend/src/routes.jsx`:
 
----
+### 1. Explore
+* **Home (`/` & `/franchises`)**: Central dashboard with global search autocomplete, discovery insights, trivia, and record highlights.
+* **Season Intelligence (`/seasons/intelligence`)**: Season-by-season tournament trends, champions, award winners, and comparisons.
+* **All-Time Records (`/rankings/leaderboards`)**: Global leaderboards for career runs, wickets, strike rates, and economy rates.
 
-<h2 align="center">📖 Detailed Page Breakdown</h2>
+### 2. Player & Matchup Lab
+* **Player Intelligence (`/analytics/player-intelligence`, `/analytics/player-intelligence/:id`, `/players/:id`)**: Career trajectories, Player DNA, legacy scores, impact differentials, historical rankings, similar players, and situational ("crazy") stats.
+* **Head-to-Head (`/analytics/head-to-head`)**: Batter-vs-bowler matchup analyzer with phase, season, and dismissal breakdowns.
+* **Venue Mastery (`/analytics/venue-mastery`)**: Stadium-specific batting/bowling dominance, win ratios, and match logs.
+* **Milestone Explorer (`/analytics/milestone-explorer`)**: Fastest milestone curves and career landmark tracking backed by precomputed milestone data.
 
-The application navigation is organized into logical functional sections in the sidebar:
+### 3. Auctions & Value
+* **Auction Explorer (`/players`)**: Historical auction browser with filters by season, franchise, role, and sold price, plus `.xlsx` spreadsheet export.
+* **Player Value & ROI (`/analytics/player-value`, `/analytics/player-value/:id`)**: Value rankings and per-player ROI diagnostics comparing auction cost against on-field output.
+* **Best Purchases (`/rankings/best-purchases`)**: Most cost-efficient signings ranked by cost-per-run, cost-per-wicket, and Franchise Auction IQ.
 
-### 1. Core Dashboards
-* **Dashboard**: The central landing page featuring global search, a dynamic discovery feed of key player and team insights, a rotating trivia panel, and recent record highlights.
-* **Auction Explorer**: A historical database browser that allows filtering players by season, franchise, role, and sold price, with support for Excel exports.
+### 4. History & Rivalries
+* **IPL Flashpoints (`/flashpoints`, `/flashpoints/:id`, `/entities/:id`)**: Chronological archive of 47 pivotal IPL moments with connected entity profiles and a `CausalHistoryEngine` / `react-force-graph-2d` relationship graph.
+* **Compare Franchises (`/franchises/compare`)**: Side-by-side comparison of franchise titles, win-loss records, and head-to-head history.
 
-### 2. Intelligence Hub
-* **Historical Archive**: A custom-engineered timeline engine mapping match flashpoints and historical milestones through connected event cards.
-* **Season Intelligence**: A comprehensive historical compiler aggregating overall season statistics (champions, award winners, averages) with Recharts visualizations and a dual-season comparison tool.
-* **Player Intelligence**: An analytical profile suite tracking career strike rates, economy trends, batting/bowling longevity graphs, and custom performance profiles.
-* **Player Value Rankings**: A comparative ROI leaderboard calculating player acquisition efficiency relative to their auction cost and on-field impact.
-
-### 3. Advanced Analytics
-* **Head-to-Head Matchups**: An interactive Batter vs Bowler matchup tool evaluating direct player rivalries with head-to-head statistics and performance charts.
-* **Venue Mastery**: Analyzes stadium-specific statistics, boundary trends, win ratios, and stadium-specialist players across different venues.
-* **Milestone Explorer**: A records dashboard tracking historic career achievements, landmark league firsts, and individual player milestones.
-* **Compare Teams**: A side-by-side comparison engine that contrasts two franchises' historical titles, win-loss ratios, and head-to-head records.
-
-### 4. Records & History
-* **Best Purchases**: Lists the most economically efficient player signings in IPL history, displaying calculated cost-per-run and cost-per-wicket metrics.
-* **All-Time Records**: Global tournament leaderboards displaying record-holders for career runs, wickets, strike rates, and economy rates.
+### 5. Franchises
+* **Franchise Dashboards (`/franchises/:id`)**: Per-franchise intelligence views featuring season-by-season squads, franchise legends, rivalries, home fortress records, and auction intelligence.
 
 ---
 
-<h2 align="center">⚙️ Custom ETL & Data Ingestion Pipeline</h2>
+<h2 align="center">Repository Structure</h2>
 
-The backend features a robust, multi-stage ETL (Extract, Transform, Load) pipeline located in the `data/etl` directory, designed to process raw CSV datasets and seed the Supabase database:
-
-1. **Franchises Import (`01-import-franchises.js`)**: Seeds the core franchise profiles, colors, and home grounds.
-2. **Auctions Import (`02-import-auctions.js`)**: Parses historical auction sheets, importing bid prices and player roles.
-3. **Matches Import (`03-import-matches.js`)**: Processes match results, venue details, and head-to-head histories.
-4. **Calculations & ROI Computations (`04-07-compute-*.js`)**: 
-   * Computes season-by-season and franchise-level statistics.
-   * Runs the custom ROI algorithms mapping auction prices to player match performances.
-   * Utilizes the `string-similarity` library to handle fuzzy matching of player names across different datasets.
+```text
+IPLPulse/
+├── backend/
+│   ├── data/
+│   │   ├── etl/                    # Multi-stage data ingestion & analytics scripts (01–09 + precompute)
+│   │   ├── entities.json           # Archive entity definitions
+│   │   ├── flashpoints.json        # Historical flashpoint events
+│   │   └── flashpoint_entity_connections.json
+│   ├── prisma/
+│   │   └── schema.prisma           # 17 PostgreSQL models
+│   ├── src/
+│   │   ├── config/                 # env, db, supabase configuration
+│   │   ├── controllers/            # Route handlers
+│   │   ├── data/                   # milestones_cache.json
+│   │   ├── middleware/             # cacheMiddleware (6h), errorHandler, notFound
+│   │   ├── routes/                 # /api/v1 route definitions
+│   │   ├── services/               # Business logic & Prisma queries
+│   │   ├── utils/                  # ApiError, ApiResponse, asyncHandler, math, searchHelpers
+│   │   ├── app.js                  # Express app configuration
+│   │   └── server.js               # Entry point
+│   ├── package.json
+│   └── vercel.json                 # Vercel deployment config
+├── frontend/
+│   ├── public/                     # Static assets & Netlify _redirects
+│   ├── src/
+│   │   ├── api/                    # Axios client & domain API modules
+│   │   ├── components/             # charts, common, flashpoints, franchise, player
+│   │   ├── config/                 # appConfig.js
+│   │   ├── constants/              # Franchise metadata & manual player aliases
+│   │   ├── hooks/                  # React Query hooks
+│   │   ├── layouts/                # MainLayout.jsx
+│   │   ├── pages/                  # Route page components
+│   │   ├── theme/                  # MUI theme configuration
+│   │   ├── utils/                  # Helper utilities
+│   │   ├── App.jsx
+│   │   ├── main.jsx
+│   │   └── routes.jsx
+│   ├── package.json
+│   └── vite.config.js              # Vite + Brotli compression config
+├── screenshots/                    # UI screenshots
+└── README.md
+```
 
 ---
 
-<h2 align="center">⚡ Performance & Security Optimizations</h2>
+<h2 align="center">Backend API Overview (`/api/v1`)</h2>
 
-### 1. Multi-Tiered Caching
-* **Client-Side**: React Query caches API responses locally, reducing network traffic and making page transitions instantaneous.
-* **Server-Side**: An in-memory `node-cache` caches heavy database aggregations, decreasing database load during high traffic.
-
-### 2. Connection Pooling
-* Utilizes Supabase's PGbouncer connection pooler (`pgbouncer=true` in `DATABASE_URL`) to manage concurrent database connections efficiently, preventing connection exhaustion.
-
-### 3. Production-Ready Security
-* **Helmet**: Configures secure HTTP headers to protect the Express backend.
-* **Rate Limiting**: Employs `express-rate-limit` to prevent API abuse and brute-force queries.
+| Route Prefix | Purpose |
+| :--- | :--- |
+| `/api/v1/health` | Service health check (uncached) |
+| `/api/v1/players` | Player search, profiles, career stats, and auction history |
+| `/api/v1/franchises` | Franchise directory, comparison, season squads, legends, rivalries, home fortress, and auction intelligence |
+| `/api/v1/auctions` | Auction entries, search suggestions, and available auction seasons |
+| `/api/v1/rankings` | Greatest purchases, biggest bargains, biggest disasters, and Franchise Auction IQ |
+| `/api/v1/seasons` | Season list and per-year season intelligence |
+| `/api/v1/records` | Tournament record categories and leaderboards |
+| `/api/v1/flashpoints` | Historical flashpoints, analytics, collections, search, and causal graphs |
+| `/api/v1/entities` | Archive entity directory and detail profiles |
+| `/api/v1/analytics` | Team development, retentions, franchise intelligence/trends, player value, fastest milestones, H2H, venue mastery, crazy stats, similar players, legacy score, player DNA, and career trajectory |
 
 ---
 
-<h2 align="center">📊 Data Sources Note</h2>
+<h2 align="center">Database Schema</h2>
 
-IPLPulse aggregates information from:
-* **IPL Auction Registers**: Historical bidding data, salary caps, and franchise expenditure records.
-* **Match Scorecard Datasets**: Ball-by-ball match summaries, venue registers, and player match sheets.
+The PostgreSQL database is managed via Prisma (`backend/prisma/schema.prisma`) across **17 relational models** covering:
+* **Core Entities**: Franchises, players, player name aliases, and match records
+* **Auction & Performance Stats**: Historical auction entries, per-match logs, and player/franchise season aggregations
+* **Derived Intelligence**: Franchise analytics, player value/ROI profiles, head-to-head matchups, venue mastery, and situational splits
+* **Historical Archive**: Flashpoints, archive entities, and causal relationship mappings
 
-*Note: Data availability and detail depth depend on local database seeding and third-party data coverage.*
+---
+
+<h2 align="center">Custom ETL & Data Ingestion Pipeline</h2>
+
+Located in `backend/data/etl/`, the pipeline processes raw Cricsheet match data and auction CSVs into PostgreSQL:
+
+1. `01-import-franchises.js` — Seeds franchise metadata, colors, titles, and home grounds.
+2. `02-import-auctions.js` — Parses auction CSVs (`utils/parseAuctionCsv.js`) for bid prices, status, and retention metadata.
+3. `03-import-matches.js` — Ingests Cricsheet match and ball-by-ball records (`utils/parseCricsheet.js`).
+4. `04-compute-season-stats.js` — Aggregates player season stats.
+5. `05-compute-franchise-stats.js` — Aggregates franchise season stats.
+6. `06-compute-roi-scores.js` — Computes auction ROI, value scores, and player/franchise analytics.
+7. `07-compute-advanced-analytics.js` — Generates head-to-head and venue mastery records.
+8. `08-compute-crazy-stats.js` — Computes situational stats (chases, death overs, powerplay).
+9. `08-map-player-aliases.js` & `09-manual-alias-patch.js` — Maps player name variations using `string-similarity` and `config/manual-aliases.json`.
+10. `09-validation-report.js` — Validates ingested and computed dataset integrity.
+11. `precompute-milestones.js` — Generates `backend/src/data/milestones_cache.json` for fast milestone curve queries.
+
+---
+
+<h2 align="center">Local Development Setup</h2>
+
+### Prerequisites
+* **Node.js** (v18+ recommended; tested on Node.js v24)
+* **PostgreSQL** / **Supabase** database instance
+
+### 1. Backend Setup
+```bash
+cd backend
+npm install
+```
+
+Create `backend/.env` with:
+```env
+NODE_ENV=development
+PORT=5000
+CORS_ORIGIN=http://localhost:5173
+DATABASE_URL="postgresql://..."
+SUPABASE_URL="https://..."
+SUPABASE_ANON_KEY="..."
+SUPABASE_SERVICE_ROLE_KEY="..."
+```
+
+Generate the Prisma client, push the schema, and start the dev server:
+```bash
+npm run db:generate
+npm run db:push
+npm run dev
+```
+
+To run the core ETL pipeline (steps `01`–`07`):
+```bash
+npm run etl
+```
+
+### 2. Frontend Setup
+```bash
+cd frontend
+npm install
+```
+
+Create `frontend/.env` (optional for local proxy, required for standalone API host):
+```env
+VITE_API_BASE_URL=http://localhost:5000/api/v1
+```
+
+Start the Vite dev server:
+```bash
+npm run dev
+```
+
+### Linting & Formatting
+Both `backend/` and `frontend/` include ESLint and Prettier scripts:
+```bash
+npm run lint
+npm run format:check
+```
+
+---
+
+<h2 align="center">Deployment & Hosting</h2>
+
+* **Frontend**: Deployed on **Netlify** (`frontend/public/_redirects` for SPA routing, Vite Brotli compression).
+* **Backend**: Deployed on **Vercel** (`backend/vercel.json`).
+* **Database**: Hosted on **Supabase (PostgreSQL)** with PgBouncer connection pooling.
