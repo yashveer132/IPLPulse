@@ -3,9 +3,8 @@ import { Routes, Route } from "react-router-dom";
 import MainLayout from "./layouts/MainLayout.jsx";
 import PageLoader from "./components/common/PageLoader.jsx";
 import ErrorBoundary from "./components/common/ErrorBoundary.jsx";
+import Dashboard from "./pages/Dashboard.jsx";
 
-const Dashboard = React.lazy(() => import("./pages/Dashboard.jsx"));
-const PlayerProfile = React.lazy(() => import("./pages/PlayerProfile.jsx"));
 const FranchiseDashboard = React.lazy(
   () => import("./pages/FranchiseDashboard.jsx"),
 );

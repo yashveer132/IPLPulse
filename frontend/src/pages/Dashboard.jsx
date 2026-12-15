@@ -357,7 +357,7 @@ function Dashboard() {
           overflow: "hidden",
           borderBottom: "1px solid rgba(255,255,255,0.08)",
           backgroundImage:
-            "linear-gradient(to bottom, rgba(10,14,26,0.92) 0%, rgba(10,14,26,0.78) 60%, rgba(10,14,26,0.98) 100%), url(https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1600&auto=format&fit=crop)",
+            "linear-gradient(to bottom, rgba(10,14,26,0.92) 0%, rgba(10,14,26,0.78) 60%, rgba(10,14,26,0.98) 100%), url(https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1200&auto=format&fit=crop)",
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
@@ -410,9 +410,8 @@ function Dashboard() {
                   maxWidth: { xs: "calc(50% - 6px)", sm: 165 },
                   p: { xs: 1.5, sm: 2 },
                   borderRadius: 2,
-                  bgcolor: "rgba(17, 24, 39, 0.72)",
+                  bgcolor: "rgba(17, 24, 39, 0.85)",
                   border: "1px solid rgba(255,255,255,0.08)",
-                  backdropFilter: "blur(8px)",
                   cursor: item.path ? "pointer" : "default",
                   transition: "transform 0.2s, border-color 0.2s",
                   "&:hover": item.path
@@ -433,6 +432,7 @@ function Dashboard() {
                 ) : (
                   <Typography
                     variant="h5"
+                    component="p"
                     sx={{
                       fontWeight: 800,
                       color: item.color,
@@ -700,6 +700,7 @@ function Dashboard() {
                     </Typography>
                     <Typography
                       variant="h5"
+                      component="p"
                       sx={{ fontWeight: 800, mb: 0.5, color: card.color }}
                     >
                       {card.value}
@@ -737,7 +738,7 @@ function Dashboard() {
                 mb: 1.5,
               }}
             >
-              <Typography variant="h6" sx={{ fontWeight: 700 }}>
+              <Typography variant="h6" component="h2" sx={{ fontWeight: 700 }}>
                 All-Time Single-Season Peaks
               </Typography>
               <Button
@@ -841,6 +842,7 @@ function Dashboard() {
             >
               <Typography
                 variant="h6"
+                component="h2"
                 sx={{
                   fontWeight: 700,
                   display: "flex",

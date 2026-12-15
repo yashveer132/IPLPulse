@@ -148,9 +148,7 @@ function Sidebar({ mobileOpen, handleDrawerToggle }) {
   const width = DRAWER_WIDTH;
 
   const prefetchPage = (path) => {
-    if (path === "/") {
-      import("../../pages/Dashboard.jsx");
-    } else if (path === "/players") {
+    if (path === "/players") {
       import("../../pages/AuctionExplorer.jsx");
     } else if (path === "/flashpoints") {
       import("../../pages/Flashpoints.jsx");
