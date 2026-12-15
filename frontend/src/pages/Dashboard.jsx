@@ -210,7 +210,7 @@ function Dashboard() {
         title: "Highest Individual Score",
         value: `${topHighScore.highestScore}`,
         subtitle: `${getPlayerDisplayName(topHighScore.player)} (${topHighScore.team})`,
-        color: "#f43f5e",
+        color: "#fb7185",
         path: `/players/${topHighScore.player.id}`,
       });
     }
@@ -357,7 +357,7 @@ function Dashboard() {
           overflow: "hidden",
           borderBottom: "1px solid rgba(255,255,255,0.08)",
           backgroundImage:
-            "linear-gradient(to bottom, rgba(10,14,26,0.92) 0%, rgba(10,14,26,0.78) 60%, rgba(10,14,26,0.98) 100%), url(https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=2000&auto=format&fit=crop)",
+            "linear-gradient(to bottom, rgba(10,14,26,0.92) 0%, rgba(10,14,26,0.78) 60%, rgba(10,14,26,0.98) 100%), url(https://images.unsplash.com/photo-1540747913346-19e32dc3e97e?q=80&w=1600&auto=format&fit=crop)",
           backgroundSize: "cover",
           backgroundPosition: "center",
         }}
@@ -378,6 +378,7 @@ function Dashboard() {
           </Typography>
           <Typography
             variant="h6"
+            component="p"
             sx={{
               mb: 4,
               fontWeight: 400,
@@ -416,9 +417,9 @@ function Dashboard() {
                   transition: "transform 0.2s, border-color 0.2s",
                   "&:hover": item.path
                     ? {
-                        transform: "translateY(-2px)",
-                        borderColor: item.color,
-                      }
+                      transform: "translateY(-2px)",
+                      borderColor: item.color,
+                    }
                     : {},
                 }}
               >

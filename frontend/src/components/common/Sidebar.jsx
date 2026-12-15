@@ -200,9 +200,11 @@ function Sidebar({ mobileOpen, handleDrawerToggle }) {
           <img
             src="/logo.svg"
             alt="IPLPulse Logo"
+            width={60}
+            height={60}
             style={{ height: "100%", maxHeight: "60px", width: "auto" }}
           />
-          <Typography variant="h6" fontWeight={800} color="primary.main">
+          <Typography variant="h6" fontWeight={800} color="primary.light">
             IPLPulse
           </Typography>
         </Box>
@@ -262,10 +264,10 @@ function Sidebar({ mobileOpen, handleDrawerToggle }) {
                       ? location.pathname === "/players"
                       : item.path === "/analytics/player-intelligence"
                         ? location.pathname.startsWith(
-                            "/analytics/player-intelligence",
-                          ) || location.pathname.startsWith("/players/")
+                          "/analytics/player-intelligence",
+                        ) || location.pathname.startsWith("/players/")
                         : location.pathname === item.path ||
-                          location.pathname.startsWith(item.path + "/");
+                        location.pathname.startsWith(item.path + "/");
                 return (
                   <ListItem
                     key={item.text}

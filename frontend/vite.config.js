@@ -35,12 +35,6 @@ export default defineConfig(({ mode }) => {
             if (id.includes("node_modules")) {
               if (id.includes("@mui")) return "mui";
               if (
-                id.includes("recharts") ||
-                id.includes("react-force-graph-2d")
-              )
-                return "charts";
-              if (id.includes("framer-motion")) return "motion";
-              if (
                 id.includes("react") ||
                 id.includes("react-dom") ||
                 id.includes("react-router-dom")

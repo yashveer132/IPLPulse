@@ -1,8 +1,11 @@
 const errorHandler = (err, _req, res, _next) => {
   const statusCode = err.statusCode || 500;
-  const message = err.message || "Internal Server Error";
+  const isDev = process.env.NODE_ENV === "development";
+  const rawMessage = err.message || "Internal Server Error";
+  const message =
+    statusCode >= 500 && !isDev ? "Internal Server Error" : rawMessage;
 
-  console.error(`[ERROR] ${statusCode} — ${message}`);
+  console.error(`[ERROR] ${statusCode} — ${rawMessage}`);
   if (err.stack) {
     console.error(err.stack);
   }
@@ -11,7 +14,7 @@ const errorHandler = (err, _req, res, _next) => {
     success: false,
     status: statusCode,
     message,
-    ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
+    ...(isDev && { stack: err.stack }),
   });
 };
 

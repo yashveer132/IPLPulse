@@ -59,6 +59,18 @@ let theme = createTheme({
           padding: "10px 24px",
           fontSize: "0.875rem",
         },
+        textPrimary: {
+          color: "#818cf8",
+        },
+      },
+    },
+    MuiTab: {
+      styleOverrides: {
+        root: {
+          "&.Mui-selected": {
+            color: "#818cf8",
+          },
+        },
       },
     },
     MuiCard: {
