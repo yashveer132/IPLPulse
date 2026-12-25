@@ -338,8 +338,8 @@ function AuctionExplorer() {
           sx={{
             display: "grid",
             gridTemplateColumns: {
-              xs: "repeat(2, 1fr)",
-              md: "repeat(4, 1fr)",
+              xs: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(4, minmax(0, 1fr))",
             },
             gap: 2,
             mb: 3,
@@ -536,6 +536,7 @@ function AuctionExplorer() {
                 sx={{
                   mb: 3,
                   display: "flex",
+                  flexWrap: "wrap",
                   justifyContent: "center",
                   gap: 1.5,
                 }}

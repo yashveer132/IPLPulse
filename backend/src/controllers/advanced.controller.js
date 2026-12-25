@@ -86,12 +86,13 @@ export const getFastestMilestoneCurve = asyncHandler(async (_req, res) => {
 
 export const getHeadToHead = asyncHandler(async (req, res) => {
   const { batterId, bowlerId } = req.query;
-  if (!batterId || !bowlerId)
-    {return ApiResponse(
+  if (!batterId || !bowlerId) {
+    return ApiResponse(
       res,
       { success: false, message: "Missing players" },
       400,
-    );}
+    );
+  }
   const result = await advancedService.getHeadToHead(batterId, bowlerId);
   ApiResponse(res, { data: result });
 });
@@ -99,6 +100,22 @@ export const getHeadToHead = asyncHandler(async (req, res) => {
 export const getVenueMastery = asyncHandler(async (req, res) => {
   const { playerId } = req.params;
   const result = await advancedService.getVenueMastery(playerId);
+  ApiResponse(res, { data: result });
+});
+
+export const getHomeAwayIndex = asyncHandler(async (req, res) => {
+  const { playerId } = req.params;
+  const cacheKey = playerId ? `home_away_${playerId}` : "home_away_global";
+  const result = await getCached(cacheKey, () =>
+    advancedService.getHomeAwayIndex(playerId || null),
+  );
+  ApiResponse(res, { data: result });
+});
+
+export const getBizarreCoincidences = asyncHandler(async (req, res) => {
+  const result = await getCached("bizarre_coincidences", () =>
+    advancedService.getBizarreCoincidences(),
+  );
   ApiResponse(res, { data: result });
 });
 

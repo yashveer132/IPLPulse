@@ -692,7 +692,7 @@ function MilestoneExplorer() {
                     sx={{
                       display: "inline-flex",
                       position: "absolute",
-                      right: { xs: -12, sm: 10 },
+                      right: { xs: 4, sm: 10 },
                       zIndex: 10,
                       bgcolor: "rgba(255, 255, 255, 0.05)",
                       border: "1px solid rgba(255, 255, 255, 0.1)",
@@ -761,302 +761,302 @@ function MilestoneExplorer() {
             {results?.slowest &&
               results.slowest.length > 0 &&
               (results?.fastest?.length || 0) > 1 && (
-              <Box>
-                <Typography
-                  variant="h5"
-                  fontWeight={800}
-                  sx={{
-                    mb: 3.5,
-                    mt: 2,
-                    textAlign: "center",
-                    color: "error.main",
-                  }}
-                >
-                  Top 10 Slowest to Exactly {debouncedTarget} Runs
-                </Typography>
-
-                <Box
-                  sx={{
-                    display: "flex",
-                    alignItems: "center",
-                    justifyContent: "center",
-                    position: "relative",
-                    width: "100%",
-                    maxWidth: 1200,
-                    mx: "auto",
-                    mb: 2,
-                    px: { xs: 3, sm: 8 },
-                  }}
-                >
-                  <IconButton
-                    onClick={() => {
-                      setSlowestIndex((prev) => {
-                        if (prev === 0) {
-                          const remainder =
-                            results.slowest.length % cardsPerPage;
-                          return remainder === 0
-                            ? results.slowest.length - cardsPerPage
-                            : results.slowest.length - remainder;
-                        }
-                        const prevIndex = prev - cardsPerPage;
-                        return prevIndex < 0 ? 0 : prevIndex;
-                      });
-                    }}
+                <Box>
+                  <Typography
+                    variant="h5"
+                    fontWeight={800}
                     sx={{
-                      display: "inline-flex",
-                      position: "absolute",
-                      left: { xs: 8, sm: 10 },
-                      zIndex: 10,
-                      bgcolor: "rgba(255, 255, 255, 0.05)",
-                      border: "1px solid rgba(255, 255, 255, 0.1)",
-                      color: "white",
-                      backdropFilter: "blur(4px)",
-                      "&:hover": {
-                        bgcolor: "primary.main",
-                        color: "white",
-                        boxShadow: "0 0 15px rgba(99, 102, 241, 0.5)",
-                      },
-                      width: { xs: 32, sm: 48 },
-                      height: { xs: 32, sm: 48 },
-                      transition: "all 0.3s ease",
+                      mb: 3.5,
+                      mt: 2,
+                      textAlign: "center",
+                      color: "error.main",
                     }}
                   >
-                    <ChevronLeftIcon sx={{ fontSize: { xs: 18, sm: 24 } }} />
-                  </IconButton>
+                    Top 10 Slowest to Exactly {debouncedTarget} Runs
+                  </Typography>
 
-                  {(() => {
-                    const len = results.slowest.length;
-                    const visibleCards = [];
-                    for (let i = 0; i < cardsPerPage; i++) {
-                      const cardIndex = slowestIndex + i;
-                      if (cardIndex < len) {
-                        visibleCards.push({
-                          res: results.slowest[cardIndex],
-                          index: cardIndex,
+                  <Box
+                    sx={{
+                      display: "flex",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      position: "relative",
+                      width: "100%",
+                      maxWidth: 1200,
+                      mx: "auto",
+                      mb: 2,
+                      px: { xs: 3, sm: 8 },
+                    }}
+                  >
+                    <IconButton
+                      onClick={() => {
+                        setSlowestIndex((prev) => {
+                          if (prev === 0) {
+                            const remainder =
+                              results.slowest.length % cardsPerPage;
+                            return remainder === 0
+                              ? results.slowest.length - cardsPerPage
+                              : results.slowest.length - remainder;
+                          }
+                          const prevIndex = prev - cardsPerPage;
+                          return prevIndex < 0 ? 0 : prevIndex;
                         });
-                      }
-                    }
+                      }}
+                      sx={{
+                        display: "inline-flex",
+                        position: "absolute",
+                        left: { xs: 8, sm: 10 },
+                        zIndex: 10,
+                        bgcolor: "rgba(255, 255, 255, 0.05)",
+                        border: "1px solid rgba(255, 255, 255, 0.1)",
+                        color: "white",
+                        backdropFilter: "blur(4px)",
+                        "&:hover": {
+                          bgcolor: "primary.main",
+                          color: "white",
+                          boxShadow: "0 0 15px rgba(99, 102, 241, 0.5)",
+                        },
+                        width: { xs: 32, sm: 48 },
+                        height: { xs: 32, sm: 48 },
+                        transition: "all 0.3s ease",
+                      }}
+                    >
+                      <ChevronLeftIcon sx={{ fontSize: { xs: 18, sm: 24 } }} />
+                    </IconButton>
 
-                    return (
-                      <Box
-                        sx={{
-                          width: "100%",
-                          display: "grid",
-                          gridTemplateColumns: {
-                            xs: "1fr",
-                            sm:
-                              visibleCards.length > 1
-                                ? "repeat(2, 1fr)"
-                                : "1fr",
-                            md:
-                              visibleCards.length > 2
-                                ? "repeat(3, 1fr)"
-                                : visibleCards.length > 1
+                    {(() => {
+                      const len = results.slowest.length;
+                      const visibleCards = [];
+                      for (let i = 0; i < cardsPerPage; i++) {
+                        const cardIndex = slowestIndex + i;
+                        if (cardIndex < len) {
+                          visibleCards.push({
+                            res: results.slowest[cardIndex],
+                            index: cardIndex,
+                          });
+                        }
+                      }
+
+                      return (
+                        <Box
+                          sx={{
+                            width: "100%",
+                            display: "grid",
+                            gridTemplateColumns: {
+                              xs: "1fr",
+                              sm:
+                                visibleCards.length > 1
                                   ? "repeat(2, 1fr)"
                                   : "1fr",
-                          },
-                          gap: 2.5,
-                          transition: "all 0.5s ease",
-                          animation: "fadeInScale 0.4s ease-out",
-                          "@keyframes fadeInScale": {
-                            "0%": { opacity: 0, transform: "scale(0.96)" },
-                            "100%": { opacity: 1, transform: "scale(1)" },
-                          },
-                        }}
-                        key={slowestIndex}
-                      >
-                        {visibleCards.map(({ res, index }) => (
-                          <Paper
-                            key={`slowest-${res.id}`}
-                            onClick={() =>
-                              setSelectedCard({ ...res, type: "Slowest" })
-                            }
-                            sx={{
-                              p: 2,
-                              borderRadius: 3,
-                              display: "flex",
-                              alignItems: "center",
-                              gap: 2,
-                              border: "1px solid",
-                              cursor: "pointer",
-                              borderColor:
-                                index === 0 ? "error.main" : "divider",
-                              bgcolor:
-                                index === 0
-                                  ? "rgba(239, 68, 68, 0.06)"
-                                  : "background.paper",
-                              backgroundImage:
-                                index === 0
-                                  ? "none"
-                                  : "radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.04) 0px, transparent 50%)",
-                              transition:
-                                "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s",
-                              "&:hover": {
-                                transform: "translateY(-4px)",
-                                boxShadow:
-                                  "0 8px 24px rgba(99, 102, 241, 0.15)",
-                                borderColor:
-                                  index === 0
-                                    ? "error.main"
-                                    : "rgba(99, 102, 241, 0.4)",
-                              },
-                            }}
-                          >
-                            <Box
+                              md:
+                                visibleCards.length > 2
+                                  ? "repeat(3, 1fr)"
+                                  : visibleCards.length > 1
+                                    ? "repeat(2, 1fr)"
+                                    : "1fr",
+                            },
+                            gap: 2.5,
+                            transition: "all 0.5s ease",
+                            animation: "fadeInScale 0.4s ease-out",
+                            "@keyframes fadeInScale": {
+                              "0%": { opacity: 0, transform: "scale(0.96)" },
+                              "100%": { opacity: 1, transform: "scale(1)" },
+                            },
+                          }}
+                          key={slowestIndex}
+                        >
+                          {visibleCards.map(({ res, index }) => (
+                            <Paper
+                              key={`slowest-${res.id}`}
+                              onClick={() =>
+                                setSelectedCard({ ...res, type: "Slowest" })
+                              }
                               sx={{
+                                p: 2,
+                                borderRadius: 3,
                                 display: "flex",
-                                flexDirection: "column",
                                 alignItems: "center",
-                                minWidth: 40,
-                              }}
-                            >
-                              <Typography
-                                variant="h5"
-                                fontWeight={900}
-                                color={
-                                  index === 0 ? "error.main" : "text.secondary"
-                                }
-                              >
-                                #{index + 1}
-                              </Typography>
-                            </Box>
-
-                            <Box sx={{ flexGrow: 1 }}>
-                              <Typography variant="subtitle1" fontWeight={800}>
-                                {getPlayerDisplayName({ name: res.playerName })}
-                              </Typography>
-                              <Typography
-                                variant="caption"
-                                color="text.secondary"
-                                fontWeight={600}
-                                sx={{ display: "block", mb: 0.5 }}
-                              >
-                                {res.team} • {formatDate(res.matchDate)}
-                              </Typography>
-                              <Chip
-                                size="small"
-                                label={`${res.runsScored} runs scored`}
-                                variant="outlined"
-                                sx={{ height: 20, fontSize: "0.7rem" }}
-                              />
-                            </Box>
-
-                            <Box
-                              sx={{
-                                textAlign: "center",
+                                gap: 2,
+                                border: "1px solid",
+                                cursor: "pointer",
+                                borderColor:
+                                  index === 0 ? "error.main" : "divider",
                                 bgcolor:
                                   index === 0
-                                    ? "#ff4757"
-                                    : "background.default",
-                                color: index === 0 ? "white" : "text.primary",
-                                p: 1.5,
-                                borderRadius: 2,
-                                minWidth: 80,
-                                border: index === 0 ? "none" : "1px solid",
-                                borderColor: "divider",
+                                    ? "rgba(239, 68, 68, 0.06)"
+                                    : "background.paper",
+                                backgroundImage:
+                                  index === 0
+                                    ? "none"
+                                    : "radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.04) 0px, transparent 50%)",
+                                transition:
+                                  "transform 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s",
+                                "&:hover": {
+                                  transform: "translateY(-4px)",
+                                  boxShadow:
+                                    "0 8px 24px rgba(99, 102, 241, 0.15)",
+                                  borderColor:
+                                    index === 0
+                                      ? "error.main"
+                                      : "rgba(99, 102, 241, 0.4)",
+                                },
                               }}
                             >
-                              <Typography
-                                variant="h5"
-                                fontWeight={900}
-                                lineHeight={1}
-                              >
-                                {res.ballsFaced}
-                              </Typography>
-                              <Typography
-                                variant="caption"
-                                fontWeight={700}
+                              <Box
                                 sx={{
-                                  fontSize: "0.6rem",
-                                  textTransform: "uppercase",
+                                  display: "flex",
+                                  flexDirection: "column",
+                                  alignItems: "center",
+                                  minWidth: 40,
                                 }}
                               >
-                                Balls
-                              </Typography>
-                            </Box>
-                          </Paper>
-                        ))}
-                      </Box>
-                    );
-                  })()}
+                                <Typography
+                                  variant="h5"
+                                  fontWeight={900}
+                                  color={
+                                    index === 0 ? "error.main" : "text.secondary"
+                                  }
+                                >
+                                  #{index + 1}
+                                </Typography>
+                              </Box>
 
-                  <IconButton
-                    onClick={() => {
-                      setSlowestIndex((prev) => {
-                        const nextIndex = prev + cardsPerPage;
-                        return nextIndex >= results.slowest.length
-                          ? 0
-                          : nextIndex;
-                      });
-                    }}
-                    sx={{
-                      display: "inline-flex",
-                      position: "absolute",
-                      right: { xs: -12, sm: 10 },
-                      zIndex: 10,
-                      bgcolor: "rgba(255, 255, 255, 0.05)",
-                      border: "1px solid rgba(255, 255, 255, 0.1)",
-                      color: "white",
-                      backdropFilter: "blur(4px)",
-                      "&:hover": {
-                        bgcolor: "primary.main",
+                              <Box sx={{ flexGrow: 1 }}>
+                                <Typography variant="subtitle1" fontWeight={800}>
+                                  {getPlayerDisplayName({ name: res.playerName })}
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  color="text.secondary"
+                                  fontWeight={600}
+                                  sx={{ display: "block", mb: 0.5 }}
+                                >
+                                  {res.team} • {formatDate(res.matchDate)}
+                                </Typography>
+                                <Chip
+                                  size="small"
+                                  label={`${res.runsScored} runs scored`}
+                                  variant="outlined"
+                                  sx={{ height: 20, fontSize: "0.7rem" }}
+                                />
+                              </Box>
+
+                              <Box
+                                sx={{
+                                  textAlign: "center",
+                                  bgcolor:
+                                    index === 0
+                                      ? "#ff4757"
+                                      : "background.default",
+                                  color: index === 0 ? "white" : "text.primary",
+                                  p: 1.5,
+                                  borderRadius: 2,
+                                  minWidth: 80,
+                                  border: index === 0 ? "none" : "1px solid",
+                                  borderColor: "divider",
+                                }}
+                              >
+                                <Typography
+                                  variant="h5"
+                                  fontWeight={900}
+                                  lineHeight={1}
+                                >
+                                  {res.ballsFaced}
+                                </Typography>
+                                <Typography
+                                  variant="caption"
+                                  fontWeight={700}
+                                  sx={{
+                                    fontSize: "0.6rem",
+                                    textTransform: "uppercase",
+                                  }}
+                                >
+                                  Balls
+                                </Typography>
+                              </Box>
+                            </Paper>
+                          ))}
+                        </Box>
+                      );
+                    })()}
+
+                    <IconButton
+                      onClick={() => {
+                        setSlowestIndex((prev) => {
+                          const nextIndex = prev + cardsPerPage;
+                          return nextIndex >= results.slowest.length
+                            ? 0
+                            : nextIndex;
+                        });
+                      }}
+                      sx={{
+                        display: "inline-flex",
+                        position: "absolute",
+                        right: { xs: 4, sm: 10 },
+                        zIndex: 10,
+                        bgcolor: "rgba(255, 255, 255, 0.05)",
+                        border: "1px solid rgba(255, 255, 255, 0.1)",
                         color: "white",
-                        boxShadow: "0 0 15px rgba(99, 102, 241, 0.5)",
-                      },
-                      width: { xs: 32, sm: 48 },
-                      height: { xs: 32, sm: 48 },
-                      transition: "all 0.3s ease",
+                        backdropFilter: "blur(4px)",
+                        "&:hover": {
+                          bgcolor: "primary.main",
+                          color: "white",
+                          boxShadow: "0 0 15px rgba(99, 102, 241, 0.5)",
+                        },
+                        width: { xs: 32, sm: 48 },
+                        height: { xs: 32, sm: 48 },
+                        transition: "all 0.3s ease",
+                      }}
+                    >
+                      <ChevronRightIcon sx={{ fontSize: { xs: 18, sm: 24 } }} />
+                    </IconButton>
+                  </Box>
+
+                  <Box
+                    sx={{
+                      display: "flex",
+                      justifyContent: "center",
+                      gap: 1,
+                      mb: 4,
+                      flexWrap: "wrap",
+                      maxWidth: "90%",
+                      mx: "auto",
                     }}
                   >
-                    <ChevronRightIcon sx={{ fontSize: { xs: 18, sm: 24 } }} />
-                  </IconButton>
-                </Box>
-
-                <Box
-                  sx={{
-                    display: "flex",
-                    justifyContent: "center",
-                    gap: 1,
-                    mb: 4,
-                    flexWrap: "wrap",
-                    maxWidth: "90%",
-                    mx: "auto",
-                  }}
-                >
-                  {(() => {
-                    const numPages = Math.ceil(
-                      results.slowest.length / cardsPerPage,
-                    );
-                    const activePageIndex = Math.floor(
-                      slowestIndex / cardsPerPage,
-                    );
-                    return Array.from({ length: numPages }).map((_, idx) => (
-                      <Box
-                        key={idx}
-                        onClick={() => setSlowestIndex(idx * cardsPerPage)}
-                        sx={{
-                          width: idx === activePageIndex ? 24 : 8,
-                          height: 8,
-                          borderRadius: 4,
-                          bgcolor:
-                            idx === activePageIndex
-                              ? "primary.main"
-                              : "rgba(255, 255, 255, 0.2)",
-                          cursor: "pointer",
-                          transition: "all 0.3s ease",
-                          "&:hover": {
+                    {(() => {
+                      const numPages = Math.ceil(
+                        results.slowest.length / cardsPerPage,
+                      );
+                      const activePageIndex = Math.floor(
+                        slowestIndex / cardsPerPage,
+                      );
+                      return Array.from({ length: numPages }).map((_, idx) => (
+                        <Box
+                          key={idx}
+                          onClick={() => setSlowestIndex(idx * cardsPerPage)}
+                          sx={{
+                            width: idx === activePageIndex ? 24 : 8,
+                            height: 8,
+                            borderRadius: 4,
                             bgcolor:
                               idx === activePageIndex
                                 ? "primary.main"
-                                : "rgba(255, 255, 255, 0.4)",
-                          },
-                        }}
-                      />
-                    ));
-                  })()}
+                                : "rgba(255, 255, 255, 0.2)",
+                            cursor: "pointer",
+                            transition: "all 0.3s ease",
+                            "&:hover": {
+                              bgcolor:
+                                idx === activePageIndex
+                                  ? "primary.main"
+                                  : "rgba(255, 255, 255, 0.4)",
+                            },
+                          }}
+                        />
+                      ));
+                    })()}
+                  </Box>
                 </Box>
-              </Box>
-            )}
+              )}
           </>
         )}
       </Box>

@@ -206,6 +206,7 @@ const EntityDetail = () => {
                       to={`/flashpoints/${fp.id}`}
                       sx={{
                         flexGrow: 1,
+                        minWidth: 0,
                         p: 3,
                         borderRadius: 3,
                         textDecoration: "none",
@@ -219,8 +220,10 @@ const EntityDetail = () => {
                       <Box
                         sx={{
                           display: "flex",
+                          flexWrap: "wrap",
                           justifyContent: "space-between",
                           alignItems: "flex-start",
+                          gap: 1,
                           mb: 1,
                         }}
                       >

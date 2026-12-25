@@ -49,6 +49,7 @@ import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import TrendingDownIcon from "@mui/icons-material/TrendingDown";
 import MonetizationOnIcon from "@mui/icons-material/MonetizationOn";
 import GavelIcon from "@mui/icons-material/Gavel";
+import BoltIcon from "@mui/icons-material/Bolt";
 import WhatshotIcon from "@mui/icons-material/Whatshot";
 import SearchOffIcon from "@mui/icons-material/SearchOff";
 import CompareArrowsIcon from "@mui/icons-material/CompareArrows";
@@ -126,6 +127,8 @@ const GlassCard = ({ children, sx = {}, ...props }) => (
       alignItems: "center",
       textAlign: "center",
       width: "100%",
+      minWidth: 0,
+      boxSizing: "border-box",
       maxWidth: { xs: 360, sm: "100%" },
       mx: "auto",
       "&:hover": {
@@ -916,6 +919,7 @@ function SeasonIntelligence() {
               { label: "Standings", target: "season-standings" },
               { label: "Playoff Heroes", target: "season-clutch" },
               { label: "Top Leaders", target: "season-leaders" },
+              { label: "Close Matches", target: "season-close-matches" },
             ].map((item) => (
               <Chip
                 key={item.target}
@@ -1264,8 +1268,8 @@ function SeasonIntelligence() {
                               display: "grid",
                               gridTemplateColumns: {
                                 xs: "1fr",
-                                sm: "repeat(2, 1fr)",
-                                md: "repeat(4, 1fr)",
+                                sm: "repeat(2, minmax(0, 1fr))",
+                                lg: "repeat(4, minmax(0, 1fr))",
                               },
                               justifyContent: "center",
                               justifyItems: "center",
@@ -1655,11 +1659,10 @@ function SeasonIntelligence() {
                             display: "grid",
                             gridTemplateColumns: {
                               xs: "1fr",
-                              sm: "repeat(2, 1fr)",
-                              md: "repeat(3, 1fr)",
-                              lg: "repeat(5, 1fr)",
+                              sm: "repeat(2, minmax(0, 1fr))",
+                              md: "repeat(3, minmax(0, 1fr))",
+                              xl: "repeat(5, minmax(0, 1fr))",
                             },
-                            justifyContent: "center",
                             justifyItems: "center",
                             gap: 2,
                             width: "100%",
@@ -1854,11 +1857,10 @@ function SeasonIntelligence() {
                               display: "grid",
                               gridTemplateColumns: {
                                 xs: "1fr",
-                                sm: "repeat(2, 1fr)",
-                                md: "repeat(3, 1fr)",
-                                lg: "repeat(4, 1fr)",
+                                sm: "repeat(2, minmax(0, 1fr))",
+                                md: "repeat(3, minmax(0, 1fr))",
+                                lg: "repeat(4, minmax(0, 1fr))",
                               },
-                              justifyContent: "center",
                               justifyItems: "center",
                               gap: 2,
                               width: "100%",
@@ -2342,11 +2344,10 @@ function SeasonIntelligence() {
                               display: "grid",
                               gridTemplateColumns: {
                                 xs: "1fr",
-                                sm: "repeat(2, 1fr)",
-                                md: "repeat(4, 1fr)",
-                                lg: "repeat(4, 1fr)",
+                                sm: "repeat(2, minmax(0, 1fr))",
+                                md: "repeat(2, minmax(0, 1fr))",
+                                lg: "repeat(4, minmax(0, 1fr))",
                               },
-                              justifyContent: "center",
                               justifyItems: "center",
                               gap: 2,
                               width: "100%",
@@ -2372,7 +2373,7 @@ function SeasonIntelligence() {
                                 color="text.secondary"
                                 fontWeight={800}
                               >
-                                AT FIRST WIN %
+                                BAT FIRST WIN %
                               </Typography>
                               <Typography
                                 variant="h4"
@@ -2993,11 +2994,10 @@ function SeasonIntelligence() {
                               display: "grid",
                               gridTemplateColumns: {
                                 xs: "1fr",
-                                sm: "repeat(2, 1fr)",
-                                md: "repeat(4, 1fr)",
-                                lg: "repeat(4, 1fr)",
+                                sm: "repeat(2, minmax(0, 1fr))",
+                                md: "repeat(2, minmax(0, 1fr))",
+                                lg: "repeat(4, minmax(0, 1fr))",
                               },
-                              justifyContent: "center",
                               justifyItems: "center",
                               gap: 2,
                               width: "100%",
@@ -3271,7 +3271,7 @@ function SeasonIntelligence() {
                           }}
                         >
                           <TableContainer
-                            sx={{ flexGrow: 1, overflowY: "auto" }}
+                            sx={{ flexGrow: 1, overflowX: "auto", overflowY: "auto" }}
                           >
                             <Table
                               size="medium"
@@ -3507,7 +3507,7 @@ function SeasonIntelligence() {
                           }}
                         >
                           <TableContainer
-                            sx={{ flexGrow: 1, overflowY: "auto" }}
+                            sx={{ flexGrow: 1, overflowX: "auto", overflowY: "auto" }}
                           >
                             <Table
                               size="medium"
@@ -3762,14 +3762,13 @@ function SeasonIntelligence() {
                             display: "grid",
                             gridTemplateColumns:
                               compareMode && compareData
-                                ? { xs: "1fr", md: "repeat(2, 1fr)" }
+                                ? { xs: "1fr", md: "repeat(2, minmax(0, 1fr))" }
                                 : {
                                   xs: "1fr",
-                                  sm: "repeat(2, 1fr)",
-                                  md: "repeat(6, 1fr)",
-                                  lg: "repeat(6, 1fr)",
+                                  sm: "repeat(2, minmax(0, 1fr))",
+                                  md: "repeat(3, minmax(0, 1fr))",
+                                  xl: "repeat(6, minmax(0, 1fr))",
                                 },
-                            justifyContent: "center",
                             justifyItems: "center",
                             gap: 2,
                             width: "100%",
@@ -3780,7 +3779,8 @@ function SeasonIntelligence() {
                               sx={{
                                 borderLeft: "4px solid #ef4444",
                                 cursor: "pointer",
-                                height: { xs: 220, sm: 280 },
+                                minHeight: { xs: 220, sm: 280 },
+                                height: "100%",
                                 width: "100%",
                                 display: "flex",
                                 flexDirection: "column",
@@ -3877,7 +3877,8 @@ function SeasonIntelligence() {
                               sx={{
                                 borderLeft: "4px solid #f59e0b",
                                 cursor: "pointer",
-                                height: { xs: 220, sm: 280 },
+                                minHeight: { xs: 220, sm: 280 },
+                                height: "100%",
                                 width: "100%",
                                 display: "flex",
                                 flexDirection: "column",
@@ -3979,7 +3980,8 @@ function SeasonIntelligence() {
                                 "&:hover": {
                                   boxShadow: "0 0 32px rgba(59,130,246,0.2)",
                                 },
-                                height: { xs: 220, sm: 280 },
+                                minHeight: { xs: 220, sm: 280 },
+                                height: "100%",
                                 width: "100%",
                                 display: "flex",
                                 flexDirection: "column",
@@ -4074,7 +4076,8 @@ function SeasonIntelligence() {
                             <GlassCard
                               sx={{
                                 cursor: "pointer",
-                                height: { xs: 220, sm: 280 },
+                                minHeight: { xs: 220, sm: 280 },
+                                height: "100%",
                                 width: "100%",
                                 background:
                                   "linear-gradient(135deg, rgba(245,158,11,0.15) 0%, rgba(17,24,39,0.8) 70%)",
@@ -4195,7 +4198,8 @@ function SeasonIntelligence() {
                             <GlassCard
                               sx={{
                                 cursor: "pointer",
-                                height: { xs: 220, sm: 280 },
+                                minHeight: { xs: 220, sm: 280 },
+                                height: "100%",
                                 width: "100%",
                                 background:
                                   "linear-gradient(135deg, rgba(156,39,176,0.15) 0%, rgba(17,24,39,0.8) 70%)",
@@ -4328,7 +4332,8 @@ function SeasonIntelligence() {
                               <GlassCard
                                 sx={{
                                   cursor: "pointer",
-                                  height: { xs: 220, sm: 280 },
+                                  minHeight: { xs: 220, sm: 280 },
+                                  height: "100%",
                                   width: "100%",
                                   background: isFinisher
                                     ? "linear-gradient(135deg, rgba(16,185,129,0.15) 0%, rgba(17,24,39,0.8) 70%)"
@@ -4525,6 +4530,266 @@ function SeasonIntelligence() {
                     </Grid>
                   </Grid>
                 )}
+              </Box>
+
+              {/* Close Matches & Super Over Thrillers */}
+              <Box
+                id="season-close-matches"
+                sx={{ mt: 5, mb: 4, width: "100%", scrollMarginTop: "120px" }}
+              >
+                <Grid container spacing={{ xs: 2, md: 3 }}>
+                  {[data, compareMode && compareData ? compareData : null]
+                    .filter(Boolean)
+                    .map((d) => (
+                      <Grid
+                        size={{ xs: 12, md: compareMode && compareData ? 6 : 12 }}
+                        key={`close-matches-${d.year}`}
+                      >
+                        <SectionHeader
+                          icon={BoltIcon}
+                          title={`Close Matches & Super Overs (${d.year})`}
+                          subtitle="Super Over ties, 1-run/1-wicket thrillers, and narrow finishes (≤10 runs or ≤2 wickets)"
+                          color="#a855f7"
+                        />
+
+                        {d.superOvers && d.superOvers.length > 0 && (
+                          <Box sx={{ mb: 3 }}>
+                            <Typography
+                              variant="caption"
+                              fontWeight={800}
+                              sx={{
+                                display: "block",
+                                textAlign: "center",
+                                textTransform: "uppercase",
+                                letterSpacing: 1.2,
+                                color: "#f59e0b",
+                                mb: 1.5,
+                              }}
+                            >
+                              Super Over Thrillers ({d.superOvers.length})
+                            </Typography>
+                            <Box
+                              sx={{
+                                display: "grid",
+                                gridTemplateColumns: {
+                                  xs: "1fr",
+                                  sm:
+                                    d.superOvers.length > 1 && !(compareMode && compareData)
+                                      ? "repeat(2, minmax(0, 1fr))"
+                                      : "1fr",
+                                },
+                                gap: 2,
+                              }}
+                            >
+                              {d.superOvers.map((so) => (
+                                <GlassCard
+                                  key={so.id}
+                                  sx={{
+                                    borderLeft: "4px solid #f59e0b",
+                                    bgcolor: "rgba(245, 158, 11, 0.06)",
+                                    p: { xs: 2, sm: 2.5 },
+                                    alignItems: "center",
+                                    textAlign: "center",
+                                  }}
+                                >
+                                  <Box
+                                    sx={{
+                                      display: "flex",
+                                      flexWrap: "wrap",
+                                      justifyContent: "center",
+                                      alignItems: "center",
+                                      gap: 1.5,
+                                      mb: 1,
+                                    }}
+                                  >
+                                    <Chip
+                                      size="small"
+                                      label="SUPER OVER"
+                                      sx={{
+                                        fontWeight: 900,
+                                        fontSize: "0.7rem",
+                                        bgcolor: "rgba(245, 158, 11, 0.2)",
+                                        color: "#fbbf24",
+                                      }}
+                                    />
+                                    <Typography variant="caption" color="text.secondary">
+                                      {new Date(so.date).toLocaleDateString("en-IN", {
+                                        day: "numeric",
+                                        month: "short",
+                                        year: "numeric",
+                                      })}
+                                    </Typography>
+                                  </Box>
+                                  <Typography variant="h6" fontWeight={900} sx={{ mb: 0.5 }}>
+                                    {so.team1} vs {so.team2}
+                                  </Typography>
+                                  {so.winner && (
+                                    <Typography
+                                      variant="caption"
+                                      fontWeight={800}
+                                      sx={{ color: "#34d399", mb: 0.5, display: "block" }}
+                                    >
+                                      {so.winner} won Super Over
+                                    </Typography>
+                                  )}
+                                  <Typography variant="caption" color="text.secondary" sx={{ mb: 1.5 }}>
+                                    {so.venue}
+                                  </Typography>
+                                  <Box
+                                    sx={{
+                                      display: "flex",
+                                      flexWrap: "wrap",
+                                      justifyContent: "center",
+                                      gap: 1,
+                                      mt: "auto",
+                                    }}
+                                  >
+                                    {so.playerOfMatch && (
+                                      <Chip
+                                        size="small"
+                                        label={`Hero: ${so.playerOfMatch}`}
+                                        sx={{
+                                          fontWeight: 700,
+                                          bgcolor: "rgba(168, 85, 247, 0.16)",
+                                          color: "#d8b4fe",
+                                        }}
+                                      />
+                                    )}
+                                    {so.topBatter && (
+                                      <Chip
+                                        size="small"
+                                        label={`${so.topBatter.player?.name}: ${so.topBatter.runs}(${so.topBatter.balls})`}
+                                        variant="outlined"
+                                        sx={{ fontSize: "0.72rem" }}
+                                      />
+                                    )}
+                                    {so.topBowler && (
+                                      <Chip
+                                        size="small"
+                                        label={`${so.topBowler.player?.name}: ${so.topBowler.wickets}/${so.topBowler.runsConceded}`}
+                                        variant="outlined"
+                                        sx={{ fontSize: "0.72rem" }}
+                                      />
+                                    )}
+                                  </Box>
+                                </GlassCard>
+                              ))}
+                            </Box>
+                          </Box>
+                        )}
+
+                        {d.closeMatches && d.closeMatches.length > 0 ? (
+                          <GlassCard
+                            sx={{
+                              p: { xs: 1.5, sm: 2.5 },
+                              alignItems: "center",
+                              textAlign: "center",
+                            }}
+                          >
+                            <Box
+                              sx={{
+                                display: "flex",
+                                flexWrap: "wrap",
+                                justifyContent: "center",
+                                alignItems: "center",
+                                gap: 1.5,
+                                mb: 2,
+                                width: "100%",
+                              }}
+                            >
+                              <Typography variant="subtitle1" fontWeight={800}>
+                                Season Close-Finish Ledger ({d.closeMatches.length} Matches)
+                              </Typography>
+                              {(!d.superOvers || d.superOvers.length === 0) && (
+                                <Chip
+                                  size="small"
+                                  label="0 Super Overs this season"
+                                  variant="outlined"
+                                  sx={{ fontSize: "0.72rem" }}
+                                />
+                              )}
+                            </Box>
+                            <TableContainer sx={{ overflowX: "auto", maxHeight: 380, width: "100%" }}>
+                              <Table size="small" stickyHeader>
+                                <TableHead>
+                                  <TableRow>
+                                    <TableCell align="center" sx={{ fontWeight: 800 }}>Type</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: 800 }}>Match</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: 800 }}>Result</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: 800 }}>Venue & Date</TableCell>
+                                    <TableCell align="center" sx={{ fontWeight: 800 }}>POTM</TableCell>
+                                  </TableRow>
+                                </TableHead>
+                                <TableBody>
+                                  {d.closeMatches.map((cm) => (
+                                    <TableRow key={cm.id} hover>
+                                      <TableCell align="center">
+                                        <Chip
+                                          size="small"
+                                          label={cm.thrillerTag}
+                                          sx={{
+                                            fontWeight: 800,
+                                            fontSize: "0.68rem",
+                                            bgcolor: cm.isSuperOver
+                                              ? "rgba(245, 158, 11, 0.18)"
+                                              : cm.winMargin === 1
+                                                ? "rgba(239, 68, 68, 0.18)"
+                                                : "rgba(99, 102, 241, 0.15)",
+                                            color: cm.isSuperOver
+                                              ? "#fbbf24"
+                                              : cm.winMargin === 1
+                                                ? "#fca5a5"
+                                                : "#a5b4fc",
+                                          }}
+                                        />
+                                      </TableCell>
+                                      <TableCell align="center" sx={{ fontWeight: 700, whiteSpace: "nowrap" }}>
+                                        {cm.team1} vs {cm.team2}
+                                      </TableCell>
+                                      <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>
+                                        {cm.isSuperOver ? (
+                                          <Typography variant="caption" fontWeight={700} color="#fbbf24">
+                                            {cm.winner ? `${cm.winner} won (Super Over)` : "Tied (Super Over)"}
+                                          </Typography>
+                                        ) : (
+                                          <Typography variant="caption" fontWeight={700} color="#34d399">
+                                            {cm.winner} won by {cm.winMargin}{" "}
+                                            {cm.winMargin === 1 && cm.winType
+                                              ? cm.winType.replace(/s$/, "")
+                                              : cm.winType}
+                                          </Typography>
+                                        )}
+                                      </TableCell>
+                                      <TableCell align="center">
+                                        <Typography variant="caption" display="block">
+                                          {cm.venue}
+                                        </Typography>
+                                        <Typography variant="caption" color="text.secondary" display="block">
+                                          {new Date(cm.date).toLocaleDateString("en-IN", {
+                                            day: "numeric",
+                                            month: "short",
+                                          })}
+                                        </Typography>
+                                      </TableCell>
+                                      <TableCell align="center" sx={{ whiteSpace: "nowrap" }}>
+                                        {cm.playerOfMatch || "—"}
+                                      </TableCell>
+                                    </TableRow>
+                                  ))}
+                                </TableBody>
+                              </Table>
+                            </TableContainer>
+                          </GlassCard>
+                        ) : (
+                          <GlassCard sx={{ p: 3 }}>
+                            <Typography variant="body2" color="text.secondary">
+                              No close finishes (≤10 runs, ≤2 wickets, or Super Overs) recorded in IPL {d.year}.
+                            </Typography>
+                          </GlassCard>
+                        )}
+                      </Grid>
+                    ))}
+                </Grid>
               </Box>
             </Box>
           )

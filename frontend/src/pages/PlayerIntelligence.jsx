@@ -65,6 +65,7 @@ const GlassCard = ({ children, sx = {}, ...props }) => (
       alignItems: "center",
       textAlign: "center",
       width: "100%",
+      minWidth: 0,
       boxSizing: "border-box",
       "&:hover": {
         border: "1px solid rgba(148, 163, 184, 0.16)",
@@ -267,8 +268,8 @@ export default function PlayerIntelligence() {
               display: "grid",
               gridTemplateColumns: {
                 xs: "1fr",
-                sm: "repeat(2, 1fr)",
-                md: "repeat(4, 1fr)",
+                sm: "repeat(2, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
               },
               gap: 2.5,
             }}
@@ -709,8 +710,8 @@ export default function PlayerIntelligence() {
           sx={{
             display: "grid",
             gridTemplateColumns: {
-              xs: "repeat(2, 1fr)",
-              sm: "repeat(4, 1fr)",
+              xs: "repeat(2, minmax(0, 1fr))",
+              sm: "repeat(4, minmax(0, 1fr))",
             },
             gap: 2,
             width: "100%",
@@ -800,9 +801,9 @@ export default function PlayerIntelligence() {
               sx={{
                 display: "grid",
                 gridTemplateColumns: {
-                  xs: "repeat(2, 1fr)",
-                  sm: "repeat(3, 1fr)",
-                  md: "repeat(5, 1fr)",
+                  xs: "repeat(2, minmax(0, 1fr))",
+                  sm: "repeat(3, minmax(0, 1fr))",
+                  lg: "repeat(5, minmax(0, 1fr))",
                 },
                 gap: 2,
               }}
@@ -838,9 +839,9 @@ export default function PlayerIntelligence() {
                 sx={{
                   display: "grid",
                   gridTemplateColumns: {
-                    xs: "repeat(2, 1fr)",
-                    sm: "repeat(3, 1fr)",
-                    md: "repeat(6, 1fr)",
+                    xs: "repeat(2, minmax(0, 1fr))",
+                    sm: "repeat(3, minmax(0, 1fr))",
+                    xl: "repeat(6, minmax(0, 1fr))",
                   },
                   gap: 2,
                 }}
@@ -967,7 +968,7 @@ export default function PlayerIntelligence() {
                 <Box
                   sx={{
                     display: "grid",
-                    gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                    gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
                     gap: 2,
                     alignItems: "center",
                   }}
@@ -1080,8 +1081,8 @@ export default function PlayerIntelligence() {
                       display: "grid",
                       gridTemplateColumns: {
                         xs: "1fr",
-                        sm: "repeat(2, 1fr)",
-                        md: "repeat(3, 1fr)",
+                        sm: "repeat(2, minmax(0, 1fr))",
+                        md: "repeat(3, minmax(0, 1fr))",
                       },
                       gap: 2,
                       width: "100%",
@@ -1130,7 +1131,7 @@ export default function PlayerIntelligence() {
                   <Box
                     sx={{
                       display: "grid",
-                      gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                      gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
                       gap: 3,
                       width: "100%",
                       mt: 2,
@@ -1247,7 +1248,7 @@ export default function PlayerIntelligence() {
             <Box
               sx={{
                 display: "grid",
-                gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
                 gap: 2,
               }}
             >
@@ -1305,7 +1306,7 @@ export default function PlayerIntelligence() {
               <Box
                 sx={{
                   display: "grid",
-                  gridTemplateColumns: { xs: "1fr", sm: "repeat(3, 1fr)" },
+                  gridTemplateColumns: { xs: "1fr", sm: "repeat(3, minmax(0, 1fr))" },
                   gap: 3,
                   width: "100%",
                 }}

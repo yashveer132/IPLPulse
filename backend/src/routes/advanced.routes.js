@@ -4,6 +4,7 @@ import * as advancedController from "../controllers/advanced.controller.js";
 const router = Router();
 
 router.get("/summary", advancedController.getPlatformSummary);
+router.get("/coincidences", advancedController.getBizarreCoincidences);
 router.get("/team-development", advancedController.getTeamDevelopmentIndex);
 router.get(
   "/team-development/:franchiseId",
@@ -30,6 +31,8 @@ router.get(
 
 router.get("/head-to-head", advancedController.getHeadToHead);
 router.get("/venue-mastery/:playerId", advancedController.getVenueMastery);
+router.get("/venue-home-away", advancedController.getHomeAwayIndex);
+router.get("/venue-home-away/:playerId", advancedController.getHomeAwayIndex);
 router.get("/crazy-stats/:playerId", advancedController.getCrazyStats);
 
 router.get("/similar-players/:playerId", advancedController.getSimilarPlayers);

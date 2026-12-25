@@ -137,8 +137,8 @@ function PlayerValueDetail() {
         <Typography variant="h6" fontWeight={700} sx={{ mb: 3 }}>
           Value Trend
         </Typography>
-        <Box sx={{ height: { xs: 250, sm: 300, md: 350 }, width: "100%", overflowX: "auto" }}>
-          <ResponsiveContainer width="100%" height="100%" minWidth={isMobile ? 300 : undefined}>
+        <Box sx={{ height: { xs: 250, sm: 300, md: 350 }, width: "100%", minWidth: 0 }}>
+          <ResponsiveContainer width="100%" height="100%">
             <LineChart
               data={chartData}
               margin={{

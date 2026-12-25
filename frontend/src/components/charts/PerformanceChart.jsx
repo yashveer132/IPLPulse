@@ -64,8 +64,8 @@ function PerformanceChart({ data, isLoading, isBowler = false }) {
   }
 
   return (
-    <Box sx={{ height: { xs: 250, sm: 300, md: 350 }, width: "100%", overflowX: "auto" }}>
-      <ResponsiveContainer width="100%" height="100%" minWidth={isMobile ? 300 : undefined} debounce={300}>
+    <Box sx={{ height: { xs: 250, sm: 300, md: 350 }, width: "100%", minWidth: 0 }}>
+      <ResponsiveContainer width="100%" height="100%" debounce={300}>
         <LineChart
           data={sortedData}
           margin={chartConfig.margin}

@@ -790,7 +790,15 @@ export default function IntelligenceTab({ id, franchise }) {
                     mb: 4,
                   }}
                 >
-                  <Typography variant="h4" fontWeight={900} align="center">
+                  <Typography
+                    variant="h4"
+                    fontWeight={900}
+                    align="center"
+                    sx={{
+                      fontSize: { xs: "1.35rem", sm: "1.75rem", md: "2.125rem" },
+                      wordBreak: "break-word",
+                    }}
+                  >
                     {franchise.shortName}{" "}
                     <span style={{ color: "#ef4444" }}>VS</span>{" "}
                     {rivalries[0].opponentFullName}

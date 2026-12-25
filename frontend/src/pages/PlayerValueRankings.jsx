@@ -311,11 +311,11 @@ function PlayerValueRankings() {
           border: "1px solid",
           borderColor: "divider",
           display: "flex",
-          flexDirection: { xs: "column", md: "row" },
+          flexDirection: { xs: "column", lg: "row" },
           alignItems: "center",
           justifyContent: "center",
           position: "relative",
-          p: { xs: 2, md: 0 },
+          p: { xs: 2, lg: 0 },
         }}
       >
         <Tabs
@@ -365,12 +365,12 @@ function PlayerValueRankings() {
             borderRadius: 2,
             px: 2.5,
             py: 1,
-            position: { xs: "static", md: "absolute" },
-            right: { md: 16 },
-            top: { md: "50%" },
-            transform: { md: "translateY(-50%)" },
-            mt: { xs: 2, md: 0 },
-            width: { xs: "100%", md: "auto" },
+            position: { xs: "static", lg: "absolute" },
+            right: { lg: 16 },
+            top: { lg: "50%" },
+            transform: { lg: "translateY(-50%)" },
+            mt: { xs: 2, lg: 0 },
+            width: { xs: "100%", sm: "auto" },
           }}
         >
           {isExporting ? "Exporting..." : "Export to Excel"}

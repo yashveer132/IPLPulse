@@ -447,14 +447,20 @@ export default function BestPurchases() {
             setTab(v);
             setParams({ ...params, page: 1, limit: 25 });
           }}
-          variant={isMobile ? "scrollable" : "standard"}
-          scrollButtons={isMobile ? "auto" : undefined}
-          allowScrollButtonsMobile={isMobile}
-          centered={!isMobile}
+          variant="scrollable"
+          scrollButtons="auto"
+          allowScrollButtonsMobile
           sx={{
-            width: "100%",
-            "& .MuiTab-root": { py: 2, fontWeight: 700, fontSize: "1rem" },
-            "& .MuiTabs-flexContainer": { justifyContent: isMobile ? "flex-start" : "center" },
+            flex: 1,
+            minWidth: 0,
+            "& .MuiTab-root": {
+              py: 2,
+              fontWeight: 700,
+              fontSize: { xs: "0.85rem", md: "0.95rem" },
+            },
+            "& .MuiTabs-flexContainer": {
+              justifyContent: { xs: "flex-start", lg: "center" },
+            },
           }}
         >
           <Tab

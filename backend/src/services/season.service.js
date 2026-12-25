@@ -743,8 +743,105 @@ export async function getSeasonIntelligence(year) {
       : null,
   };
 
+  const matchStatsByMatch = new Map();
+  allPlayerMatchStats.forEach((stat) => {
+    if (!matchStatsByMatch.has(stat.matchId)) {
+      matchStatsByMatch.set(stat.matchId, []);
+    }
+    matchStatsByMatch.get(stat.matchId).push(stat);
+  });
+
+  const closeMatches = matches
+    .filter((m) => {
+      const isSuperOver = m.winType === null && m.playerOfMatch !== null;
+      const isNarrowRuns =
+        m.winType === "runs" && m.winMargin !== null && m.winMargin <= 10;
+      const isNarrowWickets =
+        m.winType === "wickets" && m.winMargin !== null && m.winMargin <= 2;
+      return isSuperOver || isNarrowRuns || isNarrowWickets;
+    })
+    .map((m) => {
+      const isSuperOver = m.winType === null && m.playerOfMatch !== null;
+      const statsForMatch = matchStatsByMatch.get(m.id) || [];
+      let topBatter = null;
+      let topBowler = null;
+      statsForMatch.forEach((s) => {
+        if (!topBatter || s.runsScored > topBatter.runsScored) {
+          topBatter = s;
+        }
+        if (
+          s.oversBowled > 0 &&
+          (!topBowler ||
+            s.wickets > topBowler.wickets ||
+            (s.wickets === topBowler.wickets &&
+              s.runsConceded < topBowler.runsConceded))
+        ) {
+          topBowler = s;
+        }
+      });
+
+      let thrillerTag = "Close Finish";
+      if (isSuperOver) thrillerTag = "Super Over";
+      else if (m.winType === "runs" && m.winMargin === 1)
+        thrillerTag = "1-Run Thriller";
+      else if (m.winType === "wickets" && m.winMargin === 1)
+        thrillerTag = "1-Wicket Thriller";
+      else if (m.winType === "runs" && m.winMargin <= 5)
+        thrillerTag = "Last-Over Nail-Biter";
+      else if (m.winType === "wickets" && m.winMargin === 2)
+        thrillerTag = "Last-Over Chase";
+
+      const superOverWinner =
+        m.winner ||
+        (isSuperOver && m.playerOfMatch
+          ? statsForMatch.find((s) => s.player?.name === m.playerOfMatch)?.team || null
+          : null);
+
+      return {
+        id: m.id,
+        matchNumber: m.matchNumber,
+        date: m.date,
+        venue: m.venue,
+        team1: m.team1,
+        team2: m.team2,
+        winner: superOverWinner,
+        winType: m.winType,
+        winMargin: m.winMargin,
+        playerOfMatch: m.playerOfMatch,
+        isSuperOver,
+        thrillerTag,
+        topBatter: topBatter
+          ? {
+            player: topBatter.player,
+            team: topBatter.team,
+            runs: topBatter.runsScored,
+            balls: topBatter.ballsFaced,
+          }
+          : null,
+        topBowler: topBowler
+          ? {
+            player: topBowler.player,
+            team: topBowler.team,
+            wickets: topBowler.wickets,
+            runsConceded: topBowler.runsConceded,
+          }
+          : null,
+      };
+    })
+    .sort((a, b) => {
+      if (a.isSuperOver !== b.isSuperOver) return a.isSuperOver ? -1 : 1;
+      const mA = a.winMargin ?? 99;
+      const mB = b.winMargin ?? 99;
+      if (mA !== mB) return mA - mB;
+      return new Date(a.date) - new Date(b.date);
+    });
+
+  const superOvers = closeMatches.filter((m) => m.isSuperOver);
+
   const result = {
     year,
+    closeMatches,
+    superOvers,
     overview: {
       totalMatches,
       totalRuns,

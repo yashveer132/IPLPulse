@@ -265,6 +265,49 @@ function HeadToHeadMatchups() {
     const timelineData = buildTimelineData(data.seasonDetails);
     const title = `🏏 ${batter.name} batting vs ${bowler.name} bowling`;
 
+    // Phase-Trap Matrix & Tactical Scouting Card
+    const activePhases = ["Powerplay", "Middle", "Death"]
+      .map((phase) => {
+        const p = data.phaseDetails?.[phase];
+        if (!p || !p.balls) return null;
+        const sr = Number(((p.runs / p.balls) * 100).toFixed(1));
+        const wkts = p.wkts || 0;
+        const trapStatus =
+          wkts >= 2 || (wkts >= 1 && sr < 115)
+            ? "Bowler Trap"
+            : sr >= 145 && wkts <= 1
+              ? "Batter Zone"
+              : "Balanced Contest";
+        return { phase, runs: p.runs, balls: p.balls, wkts, sr, trapStatus };
+      })
+      .filter(Boolean);
+
+    let scoutingAlert = null;
+    if (activePhases.length > 0) {
+      const dangerPhase = [...activePhases].sort(
+        (a, b) => b.sr - b.wkts * 30 - (a.sr - a.wkts * 30),
+      )[0];
+      const trapPhase = [...activePhases].sort(
+        (a, b) => b.wkts * 35 - b.sr - (a.wkts * 35 - a.sr),
+      )[0];
+      const topDismissal = Object.entries(data.dismissalDetails || {}).sort(
+        (a, b) => b[1] - a[1],
+      )[0];
+      const dismissalText = topDismissal
+        ? ` (Primary threat: ${topDismissal[0]} ×${topDismissal[1]})`
+        : "";
+      const outLabel = (n) => `${n} out${n === 1 ? "" : "s"}`;
+      if (dangerPhase.phase !== trapPhase.phase) {
+        if (dangerPhase.sr >= 130) {
+          scoutingAlert = `Avoid bowling ${getPlayerDisplayName(bowler)} to ${getPlayerDisplayName(batter)} in ${dangerPhase.phase} (SR ${dangerPhase.sr}, ${outLabel(dangerPhase.wkts)}); deploy in ${trapPhase.phase} where he strikes at ${trapPhase.sr} with ${trapPhase.wkts} dismissal${trapPhase.wkts === 1 ? "" : "s"}${dismissalText}.`;
+        } else {
+          scoutingAlert = `Best phase to target ${getPlayerDisplayName(batter)} with ${getPlayerDisplayName(bowler)}: ${trapPhase.phase} (SR ${trapPhase.sr}, ${trapPhase.wkts} dismissal${trapPhase.wkts === 1 ? "" : "s"}${dismissalText}), while ${dangerPhase.phase} has been slightly quieter (SR ${dangerPhase.sr}, ${outLabel(dangerPhase.wkts)}).`;
+        }
+      } else {
+        scoutingAlert = `${trapPhase.phase} is the decisive battleground: ${getPlayerDisplayName(batter)} strikes at ${trapPhase.sr} with ${trapPhase.wkts} dismissal${trapPhase.wkts === 1 ? "" : "s"}${dismissalText}.`;
+      }
+    }
+
     return (
       <Paper
         elevation={0}
@@ -319,7 +362,10 @@ function HeadToHeadMatchups() {
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" },
+            gridTemplateColumns: {
+              xs: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(4, minmax(0, 1fr))",
+            },
             gap: { xs: 2, sm: 3 },
             mb: 3,
           }}
@@ -405,7 +451,10 @@ function HeadToHeadMatchups() {
         <Box
           sx={{
             display: "grid",
-            gridTemplateColumns: { xs: "repeat(2, 1fr)", sm: "repeat(4, 1fr)" },
+            gridTemplateColumns: {
+              xs: "repeat(2, minmax(0, 1fr))",
+              md: "repeat(4, minmax(0, 1fr))",
+            },
             gap: { xs: 2, sm: 3 },
             mb: 4,
           }}
@@ -457,8 +506,8 @@ function HeadToHeadMatchups() {
               variant="subtitle2"
               fontWeight={700}
               color="rgba(255,255,255,0.6)"
-              mb={2}
               sx={{
+                mb: 3,
                 letterSpacing: 1,
                 textTransform: "uppercase",
                 textAlign: "center",
@@ -515,8 +564,8 @@ function HeadToHeadMatchups() {
                       sx={{
                         display: "grid",
                         gridTemplateColumns: {
-                          xs: "repeat(2, 1fr)",
-                          sm: "repeat(4, 1fr)",
+                          xs: "repeat(2, minmax(0, 1fr))",
+                          lg: "repeat(4, minmax(0, 1fr))",
                         },
                         gap: 1.5,
                         justifyItems: "center",
@@ -618,6 +667,41 @@ function HeadToHeadMatchups() {
                 );
               })}
             </Box>
+
+            {activePhases.length > 0 && (
+              <Box
+                sx={{
+                  mt: 2.5,
+                  p: 2,
+                  borderRadius: 2.5,
+                  bgcolor: "rgba(99, 102, 241, 0.06)",
+                  border: "1px solid rgba(99, 102, 241, 0.22)",
+                }}
+              >
+                <Typography
+                  variant="subtitle2"
+                  fontWeight={900}
+                  sx={{
+                    textTransform: "uppercase",
+                    letterSpacing: 1.2,
+                    color: "#f59e0b",
+                    textAlign: "center",
+                    mb: 1,
+                  }}
+                >
+                  Tactical Scouting Card & Phase-Trap Matrix
+                </Typography>
+                {scoutingAlert && (
+                  <Typography
+                    variant="body2"
+                    color="text.secondary"
+                    sx={{ lineHeight: 1.55, textAlign: "center" }}
+                  >
+                    {scoutingAlert}
+                  </Typography>
+                )}
+              </Box>
+            )}
           </Box>
         )}
 
@@ -1055,8 +1139,8 @@ function HeadToHeadMatchups() {
               display: "grid",
               gridTemplateColumns: {
                 xs: "1fr",
-                sm: "repeat(2, 1fr)",
-                md: "repeat(3, 1fr)",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
               },
               gap: 2.5,
             }}
@@ -1174,22 +1258,7 @@ function HeadToHeadMatchups() {
       )}
 
       {!loading && !isError && stats && (
-        <Box>
-          <Typography
-            variant="h5"
-            fontWeight={800}
-            sx={{
-              fontSize: { xs: "1.25rem", sm: "1.5rem", md: "1.8rem" },
-              textAlign: "center",
-              mt: 4,
-              mb: 4,
-              display: "block",
-              width: "100%",
-            }}
-          >
-            {stats.player1.name} vs {stats.player2.name}
-          </Typography>
-
+        <Box sx={{ mt: 4 }}>
           {renderSection(stats.player1, stats.player2, stats.p1Batting)}
           {renderSection(stats.player2, stats.player1, stats.p2Batting)}
 

@@ -61,6 +61,20 @@ function getReadableColor(hex, fallback = "#38bdf8") {
 
 const MODULES = [
   {
+    title: "Season Intelligence",
+    desc: "Explore any IPL edition from 2008 to present with standings, caps, and close-finish thrillers.",
+    icon: <CalendarMonthIcon sx={{ fontSize: 36 }} />,
+    path: "/seasons/intelligence",
+    color: "#38bdf8",
+  },
+  {
+    title: "All-Time Records",
+    desc: "Explore 54 career, season, innings, bowling, and unique IPL leaderboards.",
+    icon: <EmojiEventsIcon sx={{ fontSize: 36 }} />,
+    path: "/rankings/leaderboards",
+    color: "#fbbf24",
+  },
+  {
     title: "Player Intelligence",
     desc: "Career strike rates, economy trends, DNA profiles, and longevity across every IPL season.",
     icon: <PersonIcon sx={{ fontSize: 36 }} />,
@@ -68,32 +82,25 @@ const MODULES = [
     color: "#00e5ff",
   },
   {
-    title: "Franchise Comparison",
-    desc: "Compare any two IPL franchises side-by-side across win rates, titles, and auction strategy.",
-    icon: <CompareArrowsIcon sx={{ fontSize: 36 }} />,
-    path: "/franchises/compare",
-    color: "#ffb300",
-  },
-  {
-    title: "Rivalry Lab (H2H)",
-    desc: "Deep batter-vs-bowler matchup analytics, dismissal rates, and strike-rate dominance.",
+    title: "Head-to-Head",
+    desc: "Deep batter-vs-bowler matchup analytics, phase traps, dismissal rates, and strike-rate dominance.",
     icon: <SwordsIcon sx={{ fontSize: 36 }} />,
     path: "/analytics/head-to-head",
     color: "#ff5252",
   },
   {
-    title: "Season Intelligence",
-    desc: "Explore any IPL edition from 2008 to present with standings, caps, and match highs.",
-    icon: <CalendarMonthIcon sx={{ fontSize: 36 }} />,
-    path: "/seasons/intelligence",
-    color: "#38bdf8",
-  },
-  {
     title: "Venue Mastery",
-    desc: "Stadium-specific batting averages, bowling economy, and fortress win percentages.",
+    desc: "Stadium-specific batting averages, bowling economy, and home-vs-away fortress splits.",
     icon: <StadiumIcon sx={{ fontSize: 36 }} />,
     path: "/analytics/venue-mastery",
     color: "#69f0ae",
+  },
+  {
+    title: "Milestone Explorer",
+    desc: "Track fastest-to-milestone curves and career breakthroughs across IPL history.",
+    icon: <FormatListNumberedIcon sx={{ fontSize: 36 }} />,
+    path: "/analytics/milestone-explorer",
+    color: "#fb923c",
   },
   {
     title: "Auction Explorer",
@@ -110,24 +117,25 @@ const MODULES = [
     color: "#f472b6",
   },
   {
-    title: "Milestone Explorer",
-    desc: "Track fastest-to-milestone curves and career breakthroughs across IPL history.",
-    icon: <FormatListNumberedIcon sx={{ fontSize: 36 }} />,
-    path: "/analytics/milestone-explorer",
-    color: "#fb923c",
-  },
-  {
     title: "IPL Flashpoints",
     desc: "Interactive archive of defining controversies, rule changes, and turning-point moments.",
     icon: <BoltIcon sx={{ fontSize: 36 }} />,
     path: "/flashpoints",
     color: "#facc15",
   },
+  {
+    title: "Compare Franchises",
+    desc: "Compare any two IPL franchises side-by-side across win rates, titles, and auction strategy.",
+    icon: <CompareArrowsIcon sx={{ fontSize: 36 }} />,
+    path: "/franchises/compare",
+    color: "#ffb300",
+  },
 ];
 
 function Dashboard() {
   const navigate = useNavigate();
   const [leaderTab, setLeaderTab] = useState(0);
+  const [showAllOddities, setShowAllOddities] = useState(false);
 
   const {
     data: summary,
@@ -156,6 +164,11 @@ function Dashboard() {
     queryKey: ["flashpoints", "home"],
     queryFn: () => apiClient.get("/flashpoints"),
     staleTime: 30 * 60 * 1000,
+  });
+  const { data: coincidences = [], isLoading: loadingCoincidences } = useQuery({
+    queryKey: ["bizarreCoincidences"],
+    queryFn: () => apiClient.get("/analytics/coincidences"),
+    staleTime: 60 * 60 * 1000,
   });
 
   const hasApiError =
@@ -384,7 +397,7 @@ function Dashboard() {
               fontWeight: 400,
               color: "rgba(255,255,255,0.85)",
               fontSize: { xs: "0.95rem", sm: "1.08rem", md: "1.15rem" },
-              whiteSpace: { xs: "normal", md: "nowrap" },
+              whiteSpace: { xs: "normal", lg: "nowrap" },
               mx: "auto",
             }}
           >
@@ -597,6 +610,123 @@ function Dashboard() {
           </Box>
         </Box>
 
+        {(loadingCoincidences || coincidences.length > 0) && (
+          <Box sx={{ mb: 5 }}>
+            <Typography
+              variant="overline"
+              color="text.secondary"
+              sx={{
+                fontWeight: 700,
+                letterSpacing: 1.5,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                textAlign: "center",
+                gap: 1,
+                mb: 2.5,
+              }}
+            >
+              <BoltIcon fontSize="small" sx={{ color: "#facc15" }} /> Bizarre IPL
+              Feats & Oddities
+            </Typography>
+
+            <Box
+              sx={{
+                display: "grid",
+                gridTemplateColumns: {
+                  xs: "1fr",
+                  sm: "repeat(2, minmax(0, 1fr))",
+                  lg: "repeat(4, minmax(0, 1fr))",
+                },
+                gap: 2,
+              }}
+            >
+              {loadingCoincidences
+                ? Array.from({ length: 8 }).map((_, idx) => (
+                  <Card key={idx} sx={{ p: 2.5, minHeight: 155 }}>
+                    <Skeleton variant="text" width="55%" sx={{ mx: "auto" }} />
+                    <Skeleton variant="text" width="80%" height={32} sx={{ mx: "auto", my: 1 }} />
+                    <Skeleton variant="text" width="90%" sx={{ mx: "auto" }} />
+                  </Card>
+                ))
+                : (showAllOddities ? coincidences : coincidences.slice(0, 8)).map((c) => (
+                  <Card
+                    key={c.id}
+                    sx={{
+                      height: "100%",
+                      borderTop: `3px solid ${c.color}`,
+                      transition: "transform 0.2s, border-color 0.2s",
+                      "&:hover": {
+                        transform: c.playerId ? "translateY(-3px)" : "none",
+                        borderColor: c.color,
+                      },
+                    }}
+                  >
+                    <CardActionArea
+                      disabled={!c.playerId}
+                      onClick={() => c.playerId && navigate(`/players/${c.playerId}`)}
+                      sx={{
+                        height: "100%",
+                        p: 2.25,
+                        display: "flex",
+                        flexDirection: "column",
+                        alignItems: "center",
+                        textAlign: "center",
+                        justifyContent: "space-between",
+                      }}
+                    >
+                      <Chip
+                        size="small"
+                        label={`${c.icon} ${c.tag}`}
+                        sx={{
+                          fontWeight: 800,
+                          fontSize: "0.7rem",
+                          mb: 1,
+                          bgcolor: `${c.color}20`,
+                          color: c.color,
+                        }}
+                      />
+                      <Typography variant="subtitle1" fontWeight={900} sx={{ lineHeight: 1.2 }}>
+                        {c.id === "tied-totals"
+                          ? c.headline
+                          : getPlayerDisplayName(c.headline)}
+                      </Typography>
+                      <Typography
+                        variant="h6"
+                        fontWeight={900}
+                        sx={{ color: c.color, my: 0.75 }}
+                      >
+                        {c.stat}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.45 }}>
+                        {c.detail}
+                      </Typography>
+                    </CardActionArea>
+                  </Card>
+                ))}
+            </Box>
+            {coincidences.length > 8 && (
+              <Box sx={{ display: "flex", justifyContent: "center", mt: 2.5 }}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  onClick={() => setShowAllOddities((prev) => !prev)}
+                  sx={{
+                    borderRadius: 2.5,
+                    px: 3,
+                    fontWeight: 700,
+                    textTransform: "none",
+                  }}
+                >
+                  {showAllOddities
+                    ? "Show Less"
+                    : `Show More (${coincidences.length - 8} More)`}
+                </Button>
+              </Box>
+            )}
+          </Box>
+        )}
+
         <Box sx={{ mb: 5 }}>
           <Typography
             variant="overline"
@@ -612,7 +742,7 @@ function Dashboard() {
               mb: 2.5,
             }}
           >
-            <TrendingUpIcon fontSize="small" color="secondary" /> Live Record
+            <TrendingUpIcon fontSize="small" color="secondary" /> Record
             Spotlights
           </Typography>
 
@@ -621,8 +751,8 @@ function Dashboard() {
               display: "grid",
               gridTemplateColumns: {
                 xs: "1fr",
-                sm: "repeat(2, 1fr)",
-                md: "repeat(4, 1fr)",
+                sm: "repeat(2, minmax(0, 1fr))",
+                lg: "repeat(4, minmax(0, 1fr))",
               },
               gap: 2,
             }}
@@ -948,7 +1078,7 @@ function Dashboard() {
             }}
           >
             <ScienceIcon fontSize="small" sx={{ color: "#b388ff" }} /> Explore
-            All Intelligence Modules
+            All Modules
           </Typography>
 
           <Box
@@ -956,8 +1086,8 @@ function Dashboard() {
               display: "grid",
               gridTemplateColumns: {
                 xs: "1fr",
-                sm: "repeat(2, 1fr)",
-                md: "repeat(3, 1fr)",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
               },
               gap: 2.5,
             }}

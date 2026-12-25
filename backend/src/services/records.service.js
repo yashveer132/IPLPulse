@@ -1104,6 +1104,356 @@ async function computeDynamicRecord(categoryId, recordId) {
       return await formatPlayerStats(playoffStats, prisma, "_sum", "wickets");
     }
 
+    case "all-or-nothing-batters": {
+      const batStats = await prisma.playerMatchStats.groupBy({
+        by: ["playerId"],
+        _sum: { runsScored: true, ballsFaced: true, fours: true, sixes: true },
+        having: { runsScored: { _sum: { gte: 1000 } } },
+      });
+      const ranked = batStats
+        .map((s) => {
+          const runs = s._sum.runsScored || 0;
+          const balls = s._sum.ballsFaced || 0;
+          const fours = s._sum.fours || 0;
+          const sixes = s._sum.sixes || 0;
+          const boundaryRuns = fours * 4 + sixes * 6;
+          const boundaryPct = runs > 0 ? (boundaryRuns / runs) * 100 : 0;
+          const nonBoundaryBalls = Math.max(1, balls - fours - sixes);
+          const nonBoundaryRuns = Math.max(0, runs - boundaryRuns);
+          const nonBoundaryRpb = nonBoundaryRuns / nonBoundaryBalls;
+          const polarityIndex = boundaryPct * (1 - Math.min(0.95, nonBoundaryRpb));
+          return {
+            playerId: s.playerId,
+            polarityIndex,
+            boundaryPct,
+            nonBoundaryRpb,
+            fours,
+            sixes,
+            runs,
+          };
+        })
+        .sort((a, b) => b.polarityIndex - a.polarityIndex)
+        .slice(0, limit);
+
+      return await formatRawMatchStats(
+        ranked,
+        prisma,
+        "polarityIndex",
+        (m) =>
+          `${m.boundaryPct.toFixed(1)}% boundary runs (${m.fours}×4, ${m.sixes}×6) • ${m.nonBoundaryRpb.toFixed(2)} RPB on non-boundaries`,
+      );
+    }
+
+    case "zero-to-six-bowlers": {
+      const bowlStats = await prisma.playerMatchStats.groupBy({
+        by: ["playerId"],
+        _sum: { oversBowled: true, runsConceded: true, dotBalls: true, wickets: true },
+        _count: { matchId: true },
+        having: { oversBowled: { _sum: { gte: 100 } } },
+      });
+      const ranked = bowlStats
+        .map((s) => {
+          const overs = s._sum.oversBowled || 0;
+          const wholeOvers = Math.floor(overs);
+          const remBalls = Math.round((overs - wholeOvers) * 10);
+          const ballsBowled = wholeOvers * 6 + remBalls;
+          const dots = s._sum.dotBalls || 0;
+          const runs = s._sum.runsConceded || 0;
+          const dotPct = ballsBowled > 0 ? (dots / ballsBowled) * 100 : 0;
+          const scoringBalls = Math.max(1, ballsBowled - dots);
+          const damagePerScoringBall = runs / scoringBalls;
+          const volatilityIndex = (dotPct / 100) * damagePerScoringBall * 10;
+          return {
+            playerId: s.playerId,
+            volatilityIndex,
+            dotPct,
+            dots,
+            damagePerScoringBall,
+            wickets: s._sum.wickets || 0,
+          };
+        })
+        .sort((a, b) => b.volatilityIndex - a.volatilityIndex)
+        .slice(0, limit);
+
+      return await formatRawMatchStats(
+        ranked,
+        prisma,
+        "volatilityIndex",
+        (m) =>
+          `${m.dotPct.toFixed(1)}% dots (${m.dots} dots) • ${m.damagePerScoringBall.toFixed(2)} runs/scoring ball • ${m.wickets} wkts`,
+      );
+    }
+
+    case "unsung-mvp": {
+      const rows = await prisma.$queryRaw`
+        SELECT
+          pms."playerId",
+          COUNT(*)::int AS "winsWithoutPom",
+          COALESCE(SUM(pms."runsScored"), 0)::int AS "runs",
+          COALESCE(SUM(pms."wickets"), 0)::int AS "wickets",
+          COALESCE(SUM(pms."catches" + pms."stumpings" + pms."runOuts"), 0)::int AS "fielding",
+          SUM(
+            pms."runsScored"
+            + pms."wickets" * 20
+            + pms."catches" * 10
+            + (pms."stumpings" + pms."runOuts") * 12
+            + pms."dotBalls" * 0.5
+          )::float AS "impact"
+        FROM "PlayerMatchStats" pms
+        INNER JOIN "Match" m ON m."id" = pms."matchId"
+        INNER JOIN "Player" p ON p."id" = pms."playerId"
+        WHERE m."winner" IS NOT NULL
+          AND pms."team" = m."winner"
+          AND (m."playerOfMatch" IS NULL OR m."playerOfMatch" <> p."name")
+        GROUP BY pms."playerId"
+        ORDER BY "impact" DESC
+        LIMIT ${limit}
+      `;
+
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "impact",
+        (m) =>
+          `${m.winsWithoutPom} wins w/o POM • ${m.runs} runs, ${m.wickets} wkts, ${m.fielding} dismissals`,
+      );
+    }
+
+    case "century-curse": {
+      const rows = await prisma.$queryRaw`
+        SELECT
+          pms."playerId",
+          COUNT(*)::int AS "count",
+          MAX(pms."runsScored")::int AS "highest"
+        FROM "PlayerMatchStats" pms
+        INNER JOIN "Match" m ON m."id" = pms."matchId"
+        WHERE pms."runsScored" >= 100
+          AND m."winner" IS NOT NULL
+          AND pms."team" <> m."winner"
+        GROUP BY pms."playerId"
+        ORDER BY "count" DESC, "highest" DESC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "count",
+        (m) => `${m.count} centuries in losses (Highest: ${m.highest})`,
+      );
+    }
+
+    case "unlucky-49": {
+      const rows = await prisma.playerMatchStats.groupBy({
+        by: ["playerId"],
+        where: { runsScored: 49, isOut: true },
+        _count: { playerId: true },
+        orderBy: { _count: { playerId: "desc" } },
+        take: limit,
+      });
+      return await formatPlayerStats(rows, prisma, "_count", "playerId");
+    }
+
+    case "last-man-standing": {
+      const rows = await prisma.$queryRaw`
+        SELECT
+          pms."playerId",
+          COUNT(*)::int AS "count",
+          COALESCE(SUM(pms."runsScored"), 0)::int AS "runs"
+        FROM "PlayerMatchStats" pms
+        INNER JOIN "Match" m ON m."id" = pms."matchId"
+        WHERE pms."isOut" = false
+          AND pms."ballsFaced" > 0
+          AND m."winner" IS NOT NULL
+          AND pms."team" <> m."winner"
+        GROUP BY pms."playerId"
+        ORDER BY "count" DESC, "runs" DESC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "count",
+        (m) => `${m.count} unbeaten knocks in losses (${m.runs} runs)`,
+      );
+    }
+
+    case "silent-performer": {
+      const rows = await prisma.$queryRaw`
+        SELECT
+          pms."playerId",
+          COUNT(*)::int AS "count",
+          COALESCE(SUM(pms."runsScored"), 0)::int AS "runs"
+        FROM "PlayerMatchStats" pms
+        INNER JOIN "Match" m ON m."id" = pms."matchId"
+        INNER JOIN "Player" p ON p."id" = pms."playerId"
+        WHERE pms."runsScored" >= 50
+          AND (m."playerOfMatch" IS NULL OR m."playerOfMatch" <> p."name")
+        GROUP BY pms."playerId"
+        ORDER BY "count" DESC, "runs" DESC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "count",
+        (m) => `${m.count} fifty-plus scores without POTM (${m.runs} runs)`,
+      );
+    }
+
+    case "duck-recovery": {
+      const rows = await prisma.$queryRaw`
+        WITH seq AS (
+          SELECT
+            pms."playerId",
+            pms."runsScored",
+            pms."ballsFaced",
+            pms."isOut",
+            LAG(pms."runsScored") OVER (PARTITION BY pms."playerId" ORDER BY m."date", m."id") AS "prevRuns",
+            LAG(pms."isOut") OVER (PARTITION BY pms."playerId" ORDER BY m."date", m."id") AS "prevOut",
+            LAG(pms."ballsFaced") OVER (PARTITION BY pms."playerId" ORDER BY m."date", m."id") AS "prevBalls"
+          FROM "PlayerMatchStats" pms
+          INNER JOIN "Match" m ON m."id" = pms."matchId"
+        )
+        SELECT
+          "playerId",
+          COUNT(*)::int AS "ducks",
+          ROUND(AVG("runsScored")::numeric, 2)::float AS "avgAfterDuck",
+          MAX("runsScored")::int AS "bestKnock"
+        FROM seq
+        WHERE "prevRuns" = 0
+          AND "prevOut" = true
+          AND "prevBalls" > 0
+          AND "ballsFaced" > 0
+        GROUP BY "playerId"
+        HAVING COUNT(*) >= 5
+        ORDER BY "avgAfterDuck" DESC, "bestKnock" DESC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "avgAfterDuck",
+        (m) => `Avg ${m.avgAfterDuck} across ${m.ducks} post-duck innings (Best: ${m.bestKnock})`,
+      );
+    }
+
+    case "running-machine": {
+      const stats = await prisma.playerMatchStats.groupBy({
+        by: ["playerId"],
+        _sum: { runsScored: true, fours: true, sixes: true },
+        having: { runsScored: { _sum: { gte: 500 } } },
+      });
+      const ranked = stats
+        .map((s) => {
+          const runs = s._sum.runsScored || 0;
+          const boundaryRuns = (s._sum.fours || 0) * 4 + (s._sum.sixes || 0) * 6;
+          const nonBoundaryRuns = Math.max(0, runs - boundaryRuns);
+          const pct = runs > 0 ? (nonBoundaryRuns / runs) * 100 : 0;
+          return { playerId: s.playerId, nonBoundaryRuns, runs, pct };
+        })
+        .sort((a, b) => b.nonBoundaryRuns - a.nonBoundaryRuns)
+        .slice(0, limit);
+
+      return await formatRawMatchStats(
+        ranked,
+        prisma,
+        "nonBoundaryRuns",
+        (m) => `${m.nonBoundaryRuns} running runs out of ${m.runs} (${m.pct.toFixed(1)}%)`,
+      );
+    }
+
+    case "foreign-hunter": {
+      const rows = await prisma.$queryRaw`
+        SELECT
+          h."bowlerId" AS "playerId",
+          SUM(h."dismissals")::int AS "dismissals",
+          COUNT(DISTINCT h."batterId")::int AS "uniqueBatters"
+        FROM "HeadToHeadStat" h
+        INNER JOIN "Player" batter ON batter."id" = h."batterId"
+        WHERE batter."nationality" = 'Overseas'
+          AND h."dismissals" > 0
+        GROUP BY h."bowlerId"
+        ORDER BY "dismissals" DESC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "dismissals",
+        (m) => `${m.dismissals} overseas wickets (${m.uniqueBatters} different batters)`,
+      );
+    }
+
+    case "expensive-match-winner": {
+      const rows = await prisma.$queryRaw`
+        SELECT
+          pms."playerId",
+          pms."runsConceded"::int AS "runsConceded",
+          pms."wickets"::int AS "wickets",
+          pms."oversBowled"::float AS "oversBowled",
+          pms."season"::int AS "season",
+          CASE WHEN pms."team" = m."team1" THEN m."team2" ELSE m."team1" END AS "opponent"
+        FROM "PlayerMatchStats" pms
+        INNER JOIN "Match" m ON m."id" = pms."matchId"
+        WHERE pms."oversBowled" >= 3
+          AND m."winner" IS NOT NULL
+          AND pms."team" = m."winner"
+        ORDER BY pms."runsConceded" DESC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "runsConceded",
+        (m) => `${m.wickets}/${m.runsConceded} in ${m.oversBowled} ov vs ${m.opponent} (${m.season})`,
+      );
+    }
+
+    case "wicketless-economy": {
+      const rows = await prisma.$queryRaw`
+        SELECT
+          pms."playerId",
+          pms."runsConceded"::int AS "runsConceded",
+          pms."oversBowled"::float AS "oversBowled",
+          ROUND((pms."runsConceded" / pms."oversBowled")::numeric, 2)::float AS "econ",
+          pms."season"::int AS "season",
+          CASE WHEN pms."team" = m."team1" THEN m."team2" ELSE m."team1" END AS "opponent"
+        FROM "PlayerMatchStats" pms
+        INNER JOIN "Match" m ON m."id" = pms."matchId"
+        WHERE pms."oversBowled" >= 4
+          AND pms."wickets" = 0
+        ORDER BY "econ" ASC, pms."runsConceded" ASC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "econ",
+        (m) => `0/${m.runsConceded} in ${m.oversBowled} ov vs ${m.opponent} (${m.season})`,
+      );
+    }
+
+    case "wicketless-curse": {
+      const rows = await prisma.$queryRaw`
+        SELECT
+          pms."playerId",
+          COUNT(*)::int AS "spells",
+          COALESCE(SUM(pms."runsConceded"), 0)::int AS "runsConceded"
+        FROM "PlayerMatchStats" pms
+        WHERE pms."oversBowled" >= 4
+          AND pms."wickets" = 0
+        GROUP BY pms."playerId"
+        ORDER BY "spells" DESC, "runsConceded" ASC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "spells",
+        (m) => `${m.spells} full 4-over spells without a wicket (${m.runsConceded} runs conceded)`,
+      );
+    }
+
     default:
       return [];
   }

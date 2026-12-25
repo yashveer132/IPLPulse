@@ -66,6 +66,21 @@ function VenueMastery() {
     staleTime: 60 * 60 * 1000,
   });
 
+  const [homeAwayTab, setHomeAwayTab] = useState(0);
+
+  const { data: homeAwayIndex } = useQuery({
+    queryKey: ["venueHomeAway", "global"],
+    queryFn: () => apiClient.get("/analytics/venue-home-away"),
+    staleTime: 60 * 60 * 1000,
+  });
+
+  const { data: playerHomeAway } = useQuery({
+    queryKey: ["venueHomeAway", activePlayerId],
+    queryFn: () => apiClient.get(`/analytics/venue-home-away/${activePlayerId}`),
+    enabled: Boolean(activePlayerId),
+    staleTime: 30 * 60 * 1000,
+  });
+
   const { data: venueRunKings = [], isLoading: loadingRunKings } = useQuery({
     queryKey: ["dynamicRecord", "venue-records", "venue-runs"],
     queryFn: () => apiClient.get("/records/venue-records/venue-runs"),
@@ -366,8 +381,8 @@ function VenueMastery() {
               display: "grid",
               gridTemplateColumns: {
                 xs: "1fr",
-                sm: "repeat(2, 1fr)",
-                md: "repeat(3, 1fr)",
+                sm: "repeat(2, minmax(0, 1fr))",
+                md: "repeat(3, minmax(0, 1fr))",
               },
               gap: 2.5,
             }}
@@ -453,6 +468,165 @@ function VenueMastery() {
                 </Paper>
               ))}
           </Box>
+
+          {homeAwayIndex && (
+            <Box sx={{ mt: 5 }}>
+              <Box sx={{ textAlign: "center", mb: 2.5 }}>
+                <Typography variant="h6" fontWeight={800}>
+                  Home-Comfort vs. Road-Warrior Index
+                </Typography>
+                <Typography variant="body2" color="text.secondary">
+                  Comparing player dominance at their primary franchise home ground vs. away venues
+                </Typography>
+              </Box>
+              <Box
+                sx={{
+                  display: "flex",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: 1,
+                  mb: 3,
+                }}
+              >
+                {[
+                  { label: "Fortress Merchants (Home > Away)", idx: 0, color: "#f59e0b" },
+                  { label: "Road Warriors (Away > Home)", idx: 1, color: "#10b981" },
+                  { label: "Neutral-Conditions Greats", idx: 2, color: "#38bdf8" },
+                ].map((t) => (
+                  <Chip
+                    key={t.idx}
+                    label={t.label}
+                    clickable
+                    onClick={() => setHomeAwayTab(t.idx)}
+                    sx={{
+                      fontWeight: 700,
+                      bgcolor:
+                        homeAwayTab === t.idx
+                          ? `${t.color}25`
+                          : "rgba(255,255,255,0.04)",
+                      color: homeAwayTab === t.idx ? t.color : "text.secondary",
+                      border: "1px solid",
+                      borderColor:
+                        homeAwayTab === t.idx ? t.color : "rgba(255,255,255,0.1)",
+                    }}
+                  />
+                ))}
+              </Box>
+              <Box
+                sx={{
+                  display: "grid",
+                  gridTemplateColumns: {
+                    xs: "1fr",
+                    sm: "repeat(2, minmax(0, 1fr))",
+                    md: "repeat(3, minmax(0, 1fr))",
+                  },
+                  gap: 2,
+                }}
+              >
+                {(homeAwayTab === 0
+                  ? homeAwayIndex.fortressMerchants
+                  : homeAwayTab === 1
+                    ? homeAwayIndex.roadWarriors
+                    : homeAwayIndex.neutralGreats
+                )
+                  ?.slice(0, 6)
+                  .map((item) => (
+                    <Paper
+                      key={item.player.id}
+                      onClick={() => handleSearch(item.player)}
+                      sx={{
+                        p: 2.5,
+                        borderRadius: 3,
+                        cursor: "pointer",
+                        border: "1px solid rgba(255,255,255,0.08)",
+                        transition: "all 0.2s",
+                        "&:hover": {
+                          transform: "translateY(-3px)",
+                          borderColor: "primary.main",
+                        },
+                      }}
+                    >
+                      <Box
+                        sx={{
+                          display: "flex",
+                          justifyContent: "space-between",
+                          alignItems: "center",
+                          gap: 1,
+                          mb: 1,
+                        }}
+                      >
+                        <Chip
+                          size="small"
+                          label={item.primaryTeam}
+                          sx={{ fontWeight: 800, fontSize: "0.7rem" }}
+                        />
+                        <Chip
+                          size="small"
+                          label={
+                            item.isPrimaryBowler
+                              ? `${item.econDelta >= 0 ? "+" : ""}${item.econDelta} Econ Edge`
+                              : `${item.srDelta >= 0 ? "+" : ""}${item.srDelta} SR Delta`
+                          }
+                          sx={{
+                            fontWeight: 800,
+                            fontSize: "0.7rem",
+                            bgcolor:
+                              homeAwayTab === 0
+                                ? "rgba(245,158,11,0.16)"
+                                : homeAwayTab === 1
+                                  ? "rgba(16,185,129,0.16)"
+                                  : "rgba(56,189,248,0.16)",
+                            color:
+                              homeAwayTab === 0
+                                ? "#fbbf24"
+                                : homeAwayTab === 1
+                                  ? "#6ee7b7"
+                                  : "#7dd3fc",
+                          }}
+                        />
+                      </Box>
+                      <Typography variant="subtitle1" fontWeight={800}>
+                        {getPlayerDisplayName(item.player)}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary" display="block" sx={{ mb: 1.5 }}>
+                        Home: {item.homeVenues?.[0] || item.primaryTeam}
+                      </Typography>
+                      <Box
+                        sx={{
+                          display: "grid",
+                          gridTemplateColumns: "repeat(2, minmax(0, 1fr))",
+                          gap: 1,
+                          p: 1.25,
+                          borderRadius: 2,
+                          bgcolor: "rgba(255,255,255,0.03)",
+                        }}
+                      >
+                        <Box>
+                          <Typography variant="caption" color="text.secondary" display="block">
+                            HOME
+                          </Typography>
+                          <Typography variant="body2" fontWeight={800}>
+                            {item.isPrimaryBowler
+                              ? `${item.home.wickets}w • ${item.home.econ} econ`
+                              : `${item.home.runs}r • SR ${item.home.sr}`}
+                          </Typography>
+                        </Box>
+                        <Box>
+                          <Typography variant="caption" color="text.secondary" display="block">
+                            AWAY
+                          </Typography>
+                          <Typography variant="body2" fontWeight={800}>
+                            {item.isPrimaryBowler
+                              ? `${item.away.wickets}w • ${item.away.econ} econ`
+                              : `${item.away.runs}r • SR ${item.away.sr}`}
+                          </Typography>
+                        </Box>
+                      </Box>
+                    </Paper>
+                  ))}
+              </Box>
+            </Box>
+          )}
         </Box>
       )}
 
@@ -716,8 +890,8 @@ function VenueMastery() {
                       sx={{
                         display: "grid",
                         gridTemplateColumns: {
-                          xs: "repeat(2, 1fr)",
-                          sm: "repeat(4, 1fr)",
+                          xs: "repeat(2, minmax(0, 1fr))",
+                          lg: "repeat(4, minmax(0, 1fr))",
                         },
                         gap: { xs: 2, sm: 3 },
                         mt: 2.5,
@@ -794,6 +968,95 @@ function VenueMastery() {
                   </Paper>
                 </Box>
               </Box>
+
+              {playerHomeAway && (
+                <Paper
+                  sx={{
+                    p: { xs: 2, sm: 3 },
+                    mb: 4,
+                    borderRadius: 3,
+                    border: "1px solid rgba(255,255,255,0.08)",
+                    bgcolor: "rgba(17, 24, 39, 0.65)",
+                    textAlign: "center",
+                  }}
+                >
+                  <Box
+                    sx={{
+                      display: "flex",
+                      flexDirection: "column",
+                      alignItems: "center",
+                      justifyContent: "center",
+                      gap: 1,
+                      mb: 2.5,
+                    }}
+                  >
+                    <Typography variant="subtitle1" fontWeight={800}>
+                      Home-Comfort vs. Road-Warrior Split ({playerHomeAway.primaryTeam})
+                    </Typography>
+                    <Typography variant="caption" color="text.secondary">
+                      Home ground: {playerHomeAway.homeVenues?.join(" / ")}
+                    </Typography>
+                  </Box>
+                  <Box
+                    sx={{
+                      display: "grid",
+                      gridTemplateColumns: { xs: "1fr", sm: "repeat(2, minmax(0, 1fr))" },
+                      gap: 2,
+                    }}
+                  >
+                    {[
+                      { label: "Home Fortress", stats: playerHomeAway.home, accent: "#f59e0b" },
+                      { label: "Away / Road Venues", stats: playerHomeAway.away, accent: "#38bdf8" },
+                    ].map((side) => (
+                      <Box
+                        key={side.label}
+                        sx={{
+                          p: 2,
+                          borderRadius: 2.5,
+                          bgcolor: "rgba(255,255,255,0.03)",
+                          borderTop: `3px solid ${side.accent}`,
+                          textAlign: "center",
+                        }}
+                      >
+                        <Typography
+                          variant="caption"
+                          fontWeight={800}
+                          color={side.accent}
+                          sx={{ display: "block" }}
+                        >
+                          {side.label.toUpperCase()} ({side.stats.matches} MATCHES)
+                        </Typography>
+                        <Box
+                          sx={{
+                            display: "grid",
+                            gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+                            gap: 1,
+                            mt: 1.5,
+                            textAlign: "center",
+                          }}
+                        >
+                          <Box>
+                            <Typography variant="h6" fontWeight={800}>{side.stats.runs}</Typography>
+                            <Typography variant="caption" color="text.secondary">Runs</Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="h6" fontWeight={800}>{side.stats.sr}</Typography>
+                            <Typography variant="caption" color="text.secondary">SR</Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="h6" fontWeight={800}>{side.stats.wickets}</Typography>
+                            <Typography variant="caption" color="text.secondary">Wkts</Typography>
+                          </Box>
+                          <Box>
+                            <Typography variant="h6" fontWeight={800}>{side.stats.econ}</Typography>
+                            <Typography variant="caption" color="text.secondary">Econ</Typography>
+                          </Box>
+                        </Box>
+                      </Box>
+                    ))}
+                  </Box>
+                </Paper>
+              )}
 
               <Box
                 sx={{
@@ -1399,7 +1662,7 @@ function VenueMastery() {
                   sx={{
                     display: "inline-flex",
                     position: "absolute",
-                    right: { xs: -12, sm: 10 },
+                    right: { xs: 4, sm: 10 },
                     zIndex: 10,
                     bgcolor: "rgba(255, 255, 255, 0.05)",
                     border: "1px solid rgba(255, 255, 255, 0.1)",

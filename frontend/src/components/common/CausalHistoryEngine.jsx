@@ -275,6 +275,7 @@ const CausalHistoryEngine = ({ graphData }) => {
         bgcolor: "rgba(255,255,255,0.01)",
         border: "1px solid rgba(255, 255, 255, 0.05)",
         width: "100%",
+        minWidth: 0,
         overflowX: "auto",
       }}
     >
