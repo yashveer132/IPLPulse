@@ -38,9 +38,9 @@ const getReadableColor = (hex, fallback = "#60a5fa") => {
   const full =
     raw.length === 3
       ? raw
-          .split("")
-          .map((c) => c + c)
-          .join("")
+        .split("")
+        .map((c) => c + c)
+        .join("")
       : raw;
   if (full.length !== 6) return hex;
   const r = parseInt(full.slice(0, 2), 16);
@@ -912,8 +912,7 @@ function FranchiseComparison() {
                                 variant="h6"
                                 fontWeight={800}
                                 color={f.color}
-                                mb={3}
-                                sx={{ textAlign: "center" }}
+                                sx={{ mb: 3, textAlign: "center" }}
                               >
                                 {f.name} Toss Matrix
                               </Typography>
@@ -1056,10 +1055,10 @@ function FranchiseComparison() {
                           color="text.secondary"
                           fontWeight={800}
                           sx={{
+                            mb: 0.5,
                             letterSpacing: 0.5,
                             textTransform: "uppercase",
                           }}
-                          mb={0.5}
                         >
                           Most Frequent Battleground
                         </Typography>
@@ -1067,8 +1066,7 @@ function FranchiseComparison() {
                           variant="subtitle1"
                           fontWeight={900}
                           color="text.primary"
-                          mb={2}
-                          sx={{ fontSize: { xs: "0.9rem", sm: "1.1rem" } }}
+                          sx={{ mb: 2, fontSize: { xs: "0.9rem", sm: "1.1rem" } }}
                         >
                           {causality.venue.name} ({causality.venue.matches}{" "}
                           matches)
@@ -1222,8 +1220,7 @@ function FranchiseComparison() {
                             <Typography
                               variant="body1"
                               fontWeight={900}
-                              mb={2}
-                              sx={{ fontSize: { xs: "0.85rem", sm: "1rem" } }}
+                              sx={{ mb: 2, fontSize: { xs: "0.85rem", sm: "1rem" } }}
                             >
                               {getPlayerDisplayName({ name: x.name })}
                             </Typography>
@@ -1364,8 +1361,7 @@ function FranchiseComparison() {
                   variant="caption"
                   color="text.secondary"
                   fontWeight={600}
-                  mt={0.5}
-                  sx={{ maxWidth: 220 }}
+                  sx={{ mt: 0.5, maxWidth: 220 }}
                 >
                   Influence of toss wins on match outcome
                 </Typography>
@@ -1478,8 +1474,7 @@ function FranchiseComparison() {
                   variant="caption"
                   color="text.secondary"
                   fontWeight={600}
-                  mt={0.5}
-                  sx={{ maxWidth: 220 }}
+                  sx={{ mt: 0.5, maxWidth: 220 }}
                 >
                   Matches played at neutral stadiums
                 </Typography>

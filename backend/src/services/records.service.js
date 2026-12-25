@@ -1454,6 +1454,113 @@ async function computeDynamicRecord(categoryId, recordId) {
       );
     }
 
+    case "one-man-army-match": {
+      const rows = await prisma.$queryRaw`
+        WITH team_totals AS (
+          SELECT
+            pms."matchId",
+            pms."team",
+            SUM(pms."runsScored")::int AS "batRuns"
+          FROM "PlayerMatchStats" pms
+          GROUP BY pms."matchId", pms."team"
+        )
+        SELECT
+          pms."playerId",
+          pms."runsScored"::int AS "runs",
+          pms."ballsFaced"::int AS "balls",
+          tt."batRuns"::int AS "teamTotal",
+          pms."season"::int AS "season",
+          pms."team",
+          ROUND((pms."runsScored"::numeric / NULLIF(tt."batRuns", 0)) * 100, 2)::float AS "pct"
+        FROM "PlayerMatchStats" pms
+        INNER JOIN team_totals tt ON tt."matchId" = pms."matchId" AND tt."team" = pms."team"
+        WHERE pms."runsScored" >= 50
+          AND tt."batRuns" >= 60
+        ORDER BY "pct" DESC, "runs" DESC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "pct",
+        (m) => `${m.pct}% of ${m.team}'s runs (${m.runs}/${m.teamTotal} in ${m.season})`,
+      );
+    }
+
+    case "narrowest-defences": {
+      const rows = await prisma.$queryRaw`
+        WITH ranked_bowlers AS (
+          SELECT
+            m."id" AS "matchId",
+            m."season"::int AS "season",
+            m."winner",
+            CASE WHEN m."winner" = m."team1" THEN m."team2" ELSE m."team1" END AS "opponent",
+            m."winMargin"::int AS "margin",
+            m."date",
+            pms."playerId",
+            pms."wickets"::int AS "wickets",
+            pms."runsConceded"::int AS "runsConceded",
+            ROW_NUMBER() OVER (
+              PARTITION BY m."id"
+              ORDER BY pms."wickets" DESC, pms."runsConceded" ASC
+            ) AS "rn"
+          FROM "Match" m
+          INNER JOIN "PlayerMatchStats" pms
+            ON pms."matchId" = m."id" AND pms."team" = m."winner"
+          WHERE m."winType" = 'runs'
+            AND m."winMargin" IS NOT NULL
+            AND m."winMargin" <= 5
+            AND pms."oversBowled" > 0
+        )
+        SELECT
+          "playerId",
+          "season",
+          "winner",
+          "opponent",
+          "margin",
+          "wickets",
+          "runsConceded",
+          CONCAT("margin", ' run', CASE WHEN "margin" = 1 THEN '' ELSE 's' END) AS "marginLabel"
+        FROM ranked_bowlers
+        WHERE "rn" = 1
+        ORDER BY "margin" ASC, "date" DESC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "marginLabel",
+        (m) => `${m.winner} defended vs ${m.opponent} (${m.season}) • ${m.wickets}/${m.runsConceded}`,
+      );
+    }
+
+    case "unexpected-heroes": {
+      const rows = await prisma.$queryRaw`
+        SELECT
+          pms."playerId",
+          pms."runsScored"::int AS "runs",
+          pms."ballsFaced"::int AS "balls",
+          pms."season"::int AS "season",
+          pms."team",
+          CASE WHEN pms."team" = m."team1" THEN m."team2" ELSE m."team1" END AS "opponent"
+        FROM "PlayerMatchStats" pms
+        INNER JOIN "Player" p ON p."id" = pms."playerId"
+        INNER JOIN "Match" m ON m."id" = pms."matchId"
+        WHERE LOWER(p."role") = 'bowler'
+          AND m."winner" IS NOT NULL
+          AND pms."team" = m."winner"
+          AND pms."runsScored" >= 20
+        ORDER BY pms."runsScored" DESC, pms."ballsFaced" ASC
+        LIMIT ${limit}
+      `;
+      return await formatRawMatchStats(
+        rows,
+        prisma,
+        "runs",
+        (m) => `${m.runs} (${m.balls}b) for ${m.team} vs ${m.opponent} (${m.season})`,
+      );
+    }
+
     default:
       return [];
   }

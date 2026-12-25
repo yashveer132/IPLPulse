@@ -458,6 +458,24 @@ const RECORDS_CONFIG = [
         desc: "Most 4-over spells bowled without taking a single wicket.",
         icon: "🚫",
       },
+      {
+        id: "one-man-army-match",
+        title: "One-Man Army (Single Match)",
+        desc: "Highest individual % of a team's total runs in a single IPL match (min 50 runs).",
+        icon: "🦁",
+      },
+      {
+        id: "narrowest-defences",
+        title: "Last-Over Miracles (≤5 Run Defences)",
+        desc: "All-time narrowest run defences in IPL history, led by the winning spell.",
+        icon: "🛡️",
+      },
+      {
+        id: "unexpected-heroes",
+        title: "Unexpected Heroes",
+        desc: "Highest match-winning batting knocks by specialist bowlers.",
+        icon: "🦸",
+      },
     ],
   },
 ];
@@ -503,14 +521,16 @@ function RecordModal({ open, onClose, categoryId, record }) {
     >
       <DialogTitle
         sx={{
+          position: "relative",
           background:
             "linear-gradient(90deg, rgba(99, 102, 241, 0.1), rgba(139, 92, 246, 0.1))",
           color: "text.primary",
           display: "flex",
           alignItems: "center",
-          justifyContent: "space-between",
+          justifyContent: "center",
           borderBottom: "1px solid rgba(255, 255, 255, 0.05)",
-          p: 3,
+          px: 4.5,
+          py: 3,
         }}
       >
         <Box sx={{ textAlign: "center", flex: 1 }}>
@@ -541,8 +561,24 @@ function RecordModal({ open, onClose, categoryId, record }) {
             {record.desc}
           </Typography>
         </Box>
-        <IconButton onClick={onClose} sx={{ color: "white" }}>
-          <CloseIcon />
+        <IconButton
+          onClick={onClose}
+          size="small"
+          aria-label="Close modal"
+          sx={{
+            position: "absolute",
+            top: 10,
+            right: 10,
+            width: 26,
+            height: 26,
+            bgcolor: "rgba(239, 68, 68, 0.85)",
+            color: "white",
+            "&:hover": {
+              bgcolor: "#dc2626",
+            },
+          }}
+        >
+          <CloseIcon sx={{ fontSize: 15 }} />
         </IconButton>
       </DialogTitle>
       <DialogContent sx={{ p: 0, maxHeight: "60vh", overflowY: "auto" }}>
@@ -910,8 +946,8 @@ function Leaderboards() {
                     >
                       <Typography
                         variant="h3"
-                        mb={1.25}
                         sx={{
+                          mb: 1.25,
                           filter:
                             record.icon === "🧢"
                               ? "hue-rotate(145deg) saturate(3) brightness(0.9)"

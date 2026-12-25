@@ -1428,8 +1428,8 @@ function VenueMastery() {
                                       variant="subtitle2"
                                       color="#4dabf5"
                                       fontWeight={800}
-                                      mb={2}
                                       sx={{
+                                        mb: 2,
                                         textAlign: "center",
                                         width: "100%",
                                         letterSpacing: 1,
@@ -1477,8 +1477,8 @@ function VenueMastery() {
                                       >
                                         <Typography
                                           variant="caption"
-                                          mb={0.5}
                                           sx={{
+                                            mb: 0.5,
                                             display: "flex",
                                             justifyContent: "space-between",
                                             color: "text.secondary",
@@ -1531,8 +1531,8 @@ function VenueMastery() {
                                       variant="subtitle2"
                                       color="#ff4757"
                                       fontWeight={800}
-                                      mb={2}
                                       sx={{
+                                        mb: 2,
                                         textAlign: "center",
                                         width: "100%",
                                         letterSpacing: 1,
@@ -1579,8 +1579,8 @@ function VenueMastery() {
                                       variant="subtitle2"
                                       color="#2ed573"
                                       fontWeight={800}
-                                      mb={2}
                                       sx={{
+                                        mb: 2,
                                         textAlign: "center",
                                         width: "100%",
                                         letterSpacing: 1,

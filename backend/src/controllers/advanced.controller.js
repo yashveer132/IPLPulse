@@ -119,6 +119,43 @@ export const getBizarreCoincidences = asyncHandler(async (req, res) => {
   ApiResponse(res, { data: result });
 });
 
+export const getPlayerVsFranchise = asyncHandler(async (req, res) => {
+  const { playerId } = req.params;
+  const result = await getCached(`p_vs_f_${playerId}`, () =>
+    advancedService.getPlayerVsFranchise(playerId),
+  );
+  ApiResponse(res, { data: result });
+});
+
+export const getIndianVsOverseas = asyncHandler(async (req, res) => {
+  const result = await getCached("indian_vs_overseas", () =>
+    advancedService.getIndianVsOverseas(),
+  );
+  ApiResponse(res, { data: result });
+});
+
+export const getPlayerCareerEras = asyncHandler(async (req, res) => {
+  const { playerId } = req.params;
+  const result = await getCached(`player_eras_${playerId}`, () =>
+    advancedService.getPlayerCareerEras(playerId),
+  );
+  ApiResponse(res, { data: result });
+});
+
+export const getHistoricalTrends = asyncHandler(async (req, res) => {
+  const result = await getCached("historical_trends", () =>
+    advancedService.getHistoricalTrends(),
+  );
+  ApiResponse(res, { data: result });
+});
+
+export const getMythBuster = asyncHandler(async (req, res) => {
+  const result = await getCached("myth_buster", () =>
+    advancedService.getMythBuster(),
+  );
+  ApiResponse(res, { data: result });
+});
+
 export const getCrazyStats = asyncHandler(async (req, res) => {
   const { playerId } = req.params;
   const result = await advancedService.getCrazyStats(playerId);

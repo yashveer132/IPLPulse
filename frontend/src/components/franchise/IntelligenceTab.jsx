@@ -216,7 +216,7 @@ export default function IntelligenceTab({ id, franchise }) {
               bgcolor: "rgba(255,255,255,0.02)",
             }}
           >
-            <Typography variant="h5" fontWeight={900} align="center" mb={6} sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
+            <Typography variant="h5" fontWeight={900} align="center" sx={{ mb: 6, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
               What Makes Them Unique?
             </Typography>
             <Box sx={{ display: "flex", flexDirection: "column", gap: 2 }}>
@@ -357,7 +357,7 @@ export default function IntelligenceTab({ id, franchise }) {
         </Grid>
       </Grid>
 
-      <Typography variant="h4" fontWeight={900} mt={2} align="center" sx={{ fontSize: { xs: "1.5rem", sm: "1.75rem", md: "2.125rem" } }}>
+      <Typography variant="h4" fontWeight={900} align="center" sx={{ mt: 2, fontSize: { xs: "1.5rem", sm: "1.75rem", md: "2.125rem" } }}>
         Franchise Mount Rushmore
       </Typography>
       <Grid container spacing={2} justifyContent="center">
@@ -402,8 +402,7 @@ export default function IntelligenceTab({ id, franchise }) {
                 color="text.secondary"
                 fontWeight={700}
                 display="block"
-                mt={1}
-                sx={{ minHeight: "40px" }}
+                sx={{ mt: 1, minHeight: "40px" }}
               >
                 {goat.achievementText}
               </Typography>
@@ -754,7 +753,7 @@ export default function IntelligenceTab({ id, franchise }) {
         </Grid>
       </Grid>
 
-      <Typography variant="h5" fontWeight={900} mt={2} align="center" sx={{ fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
+      <Typography variant="h5" fontWeight={900} align="center" sx={{ mt: 2, fontSize: { xs: "1.25rem", sm: "1.5rem" } }}>
         Contextual Analytics
       </Typography>
       <Grid container spacing={4} justifyContent="center">

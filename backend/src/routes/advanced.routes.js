@@ -5,6 +5,8 @@ const router = Router();
 
 router.get("/summary", advancedController.getPlatformSummary);
 router.get("/coincidences", advancedController.getBizarreCoincidences);
+router.get("/historical-trends", advancedController.getHistoricalTrends);
+router.get("/myth-buster", advancedController.getMythBuster);
 router.get("/team-development", advancedController.getTeamDevelopmentIndex);
 router.get(
   "/team-development/:franchiseId",
@@ -30,6 +32,9 @@ router.get(
 );
 
 router.get("/head-to-head", advancedController.getHeadToHead);
+router.get("/player-vs-franchise/:playerId", advancedController.getPlayerVsFranchise);
+router.get("/indian-vs-overseas", advancedController.getIndianVsOverseas);
+router.get("/player-eras/:playerId", advancedController.getPlayerCareerEras);
 router.get("/venue-mastery/:playerId", advancedController.getVenueMastery);
 router.get("/venue-home-away", advancedController.getHomeAwayIndex);
 router.get("/venue-home-away/:playerId", advancedController.getHomeAwayIndex);

@@ -912,7 +912,7 @@ export default function PlayerIntelligence() {
 
           {playerDna && (
             <GlassCard sx={{ borderLeft: "4px solid #10b981" }}>
-              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#10b981" }}>
+              <Typography variant="h5" fontWeight={800} sx={{ mb: 3, color: "#10b981" }}>
                 🧬 Run Distribution & Phase Impact
               </Typography>
               <Box
@@ -1001,7 +1001,7 @@ export default function PlayerIntelligence() {
 
           {hof?.contextRankings && (
             <GlassCard sx={{ borderLeft: "4px solid #f59e0b" }}>
-              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#f59e0b" }}>
+              <Typography variant="h5" fontWeight={800} sx={{ mb: 3, color: "#f59e0b" }}>
                 📊 IPL Percentile Benchmarks
               </Typography>
               <Box
@@ -1167,7 +1167,7 @@ export default function PlayerIntelligence() {
 
               {seasonsArr.length > 0 && (
                 <GlassCard sx={{ borderLeft: "4px solid #ec4899" }}>
-                  <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#ec4899" }}>
+                  <Typography variant="h5" fontWeight={800} sx={{ mb: 3, color: "#ec4899" }}>
                     📈 Career Performance Trajectory
                   </Typography>
                   <Box sx={{ width: "100%", height: { xs: 240, sm: 300 } }}>
@@ -1300,7 +1300,7 @@ export default function PlayerIntelligence() {
 
           {impact && impact.status === "OK" && (
             <GlassCard sx={{ borderLeft: "4px solid #38bdf8" }}>
-              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#38bdf8" }}>
+              <Typography variant="h5" fontWeight={800} sx={{ mb: 3, color: "#38bdf8" }}>
                 💎 Team Win-Rate Impact
               </Typography>
               <Box
@@ -1359,7 +1359,7 @@ export default function PlayerIntelligence() {
             )}
           {rivalries && (rivalries.nemesis || rivalries.favorite) && (
             <GlassCard sx={{ borderLeft: "4px solid #6366f1" }}>
-              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#818cf8" }}>
+              <Typography variant="h5" fontWeight={800} sx={{ mb: 3, color: "#818cf8" }}>
                 ⚔️ Rivalry Matrix
               </Typography>
               <Box
@@ -1427,7 +1427,7 @@ export default function PlayerIntelligence() {
 
           {similarPlayers?.similarPlayers?.length > 0 && (
             <GlassCard sx={{ borderLeft: "4px solid #6366f1" }}>
-              <Typography variant="h5" fontWeight={800} mb={3} sx={{ color: "#818cf8" }}>
+              <Typography variant="h5" fontWeight={800} sx={{ mb: 3, color: "#818cf8" }}>
                 👥 Similar Statistical Profiles
               </Typography>
               <Box
@@ -1498,7 +1498,7 @@ export default function PlayerIntelligence() {
 
           {(milestones?.milestones?.length > 0 || records?.records?.length > 0) && (
             <GlassCard sx={{ borderLeft: "4px solid #facc15" }}>
-              <Typography variant="h5" fontWeight={800} mb={2} sx={{ color: "#facc15" }}>
+              <Typography variant="h5" fontWeight={800} sx={{ mb: 2, color: "#facc15" }}>
                 🏆 Career Milestones & Records
               </Typography>
               <Box
